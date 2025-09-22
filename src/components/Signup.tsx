@@ -8,9 +8,11 @@ import { AnimatedHeart, SparkleEffect } from "@/components/ui/animated-heart";
 import { Heart, Eye, EyeOff, Mail, Lock, User, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useAuth } from '@/hooks/useAuth';
 
 const Signup = () => {
   const navigate = useNavigate();
+  const { signUp } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -25,7 +27,7 @@ const Signup = () => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.fullName || !formData.email || !formData.password || !formData.confirmPassword) {
@@ -34,17 +36,22 @@ const Signup = () => {
     }
     
     if (formData.password !== formData.confirmPassword) {
-      toast.error("Passwords do not match");
+      toast.error("Passwords don't match");
       return;
     }
     
     if (!formData.agreeTerms) {
-      toast.error("Please agree to terms and conditions");
+      toast.error("Please agree to the terms and conditions");
       return;
     }
-    
-    toast.success("Welcome to ADMIREE! Your account has been created.");
-    // Add signup logic here
+
+    const { error } = await signUp(formData.email, formData.password, formData.fullName);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("Account created successfully! Please check your email.");
+      navigate('/dashboard');
+    }
   };
 
   return (

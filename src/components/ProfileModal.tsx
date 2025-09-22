@@ -1,0 +1,160 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { User, Camera } from 'lucide-react';
+import { toast } from 'sonner';
+
+interface ProfileModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+interface Profile {
+  display_name: string;
+  bio: string;
+  avatar_url: string;
+}
+
+export const ProfileModal = ({ open, onClose }: ProfileModalProps) => {
+  const { user } = useAuth();
+  const [profile, setProfile] = useState<Profile>({
+    display_name: '',
+    bio: '',
+    avatar_url: ''
+  });
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (open && user) {
+      fetchProfile();
+    }
+  }, [open, user]);
+
+  const fetchProfile = async () => {
+    if (!user) return;
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('user_id', user.id)
+      .single();
+
+    if (data) {
+      setProfile({
+        display_name: data.display_name || '',
+        bio: data.bio || '',
+        avatar_url: data.avatar_url || ''
+      });
+    }
+  };
+
+  const updateProfile = async () => {
+    if (!user) return;
+
+    setLoading(true);
+    
+    const { error } = await supabase
+      .from('profiles')
+      .upsert({
+        user_id: user.id,
+        display_name: profile.display_name,
+        bio: profile.bio,
+        avatar_url: profile.avatar_url
+      });
+
+    if (error) {
+      toast.error('Failed to update profile');
+    } else {
+      toast.success('Profile updated successfully!');
+      onClose();
+    }
+    
+    setLoading(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="bg-gradient-to-br from-white/95 to-pink-50/95 backdrop-blur-md border-white/20">
+        <DialogHeader>
+          <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+            Edit Profile
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          <div className="flex items-center justify-center">
+            <div className="relative">
+              <Avatar className="h-20 w-20">
+                <AvatarImage src={profile.avatar_url} alt="Profile" />
+                <AvatarFallback className="bg-gradient-to-br from-primary to-secondary text-white text-xl">
+                  <User className="h-8 w-8" />
+                </AvatarFallback>
+              </Avatar>
+              <Button
+                size="icon"
+                variant="outline"
+                className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full bg-white/90 border-white/20"
+              >
+                <Camera className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="displayName">Display Name</Label>
+              <Input
+                id="displayName"
+                value={profile.display_name}
+                onChange={(e) => setProfile({ ...profile, display_name: e.target.value })}
+                placeholder="Your display name"
+                className="bg-white/50 border-white/30"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="bio">Bio</Label>
+              <Textarea
+                id="bio"
+                value={profile.bio}
+                onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
+                placeholder="Tell everyone about yourself..."
+                className="bg-white/50 border-white/30 min-h-[100px]"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="avatarUrl">Avatar URL</Label>
+              <Input
+                id="avatarUrl"
+                value={profile.avatar_url}
+                onChange={(e) => setProfile({ ...profile, avatar_url: e.target.value })}
+                placeholder="https://example.com/avatar.jpg"
+                className="bg-white/50 border-white/30"
+              />
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <Button onClick={onClose} variant="outline" className="flex-1">
+              Cancel
+            </Button>
+            <Button 
+              onClick={updateProfile} 
+              disabled={loading}
+              className="flex-1 bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90"
+            >
+              {loading ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};

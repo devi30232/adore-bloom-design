@@ -8,6 +8,7 @@ import { AnimatedHeart, SparkleEffect } from "@/components/ui/animated-heart";
 import { Heart, Eye, EyeOff, Mail, Lock, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useAuth } from '@/hooks/useAuth';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -16,14 +17,22 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const { signIn } = useAuth();
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
       toast.error("Please fill in all fields");
       return;
     }
-    toast.success("Welcome back to ADMIREE!");
-    // Add login logic here
+
+    const { error } = await signIn(email, password);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("Login successful!");
+      navigate('/dashboard');
+    }
   };
 
   return (

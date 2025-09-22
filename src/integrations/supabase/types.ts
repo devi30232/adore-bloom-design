@@ -14,7 +14,124 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      anonymous_feedback: {
+        Row: {
+          created_at: string
+          feedback_text: string
+          id: string
+          mood_post_id: string
+        }
+        Insert: {
+          created_at?: string
+          feedback_text: string
+          id?: string
+          mood_post_id: string
+        }
+        Update: {
+          created_at?: string
+          feedback_text?: string
+          id?: string
+          mood_post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anonymous_feedback_mood_post_id_fkey"
+            columns: ["mood_post_id"]
+            isOneToOne: false
+            referencedRelation: "mood_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mood_posts: {
+        Row: {
+          content: string
+          created_at: string
+          emoji: string
+          id: string
+          mood_color: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          emoji: string
+          id?: string
+          mood_color: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          emoji?: string
+          id?: string
+          mood_color?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: string
+          mood_post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji: string
+          id?: string
+          mood_post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          mood_post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reactions_mood_post_id_fkey"
+            columns: ["mood_post_id"]
+            isOneToOne: false
+            referencedRelation: "mood_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
