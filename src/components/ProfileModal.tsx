@@ -90,16 +90,16 @@ export const ProfileModal = ({ open, onClose }: ProfileModalProps) => {
         <div className="space-y-6">
           <div className="flex items-center justify-center">
             <div className="relative">
-              <Avatar className="h-20 w-20">
+              <Avatar className="h-24 w-24 border-4 border-white/50 shadow-lg">
                 <AvatarImage src={profile.avatar_url} alt="Profile" />
                 <AvatarFallback className="bg-gradient-to-br from-primary to-secondary text-white text-xl">
-                  <User className="h-8 w-8" />
+                  <User className="h-10 w-10" />
                 </AvatarFallback>
               </Avatar>
               <Button
                 size="icon"
                 variant="outline"
-                className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full bg-white/90 border-white/20"
+                className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full bg-gradient-to-r from-primary to-secondary text-white border-none shadow-lg hover:scale-110 transition-transform"
               >
                 <Camera className="h-4 w-4" />
               </Button>

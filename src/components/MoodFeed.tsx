@@ -4,7 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Heart, MessageCircle, User, Eye } from 'lucide-react';
+import { Heart, MessageCircle, User, Eye, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { DeemModal } from './DeemModal';
 import { FeedbackModal } from './FeedbackModal';
@@ -154,20 +154,37 @@ export const MoodFeed = () => {
             >
               <CardContent className="p-6">
                 <div className="flex items-start gap-4 mb-4">
-                  <Avatar className="h-10 w-10">
+                  <Avatar className="h-12 w-12 border-2 border-white/50 shadow-md">
                     <AvatarImage src={post.profiles?.avatar_url} alt="User" />
                     <AvatarFallback className="bg-gradient-to-br from-primary to-secondary text-white">
-                      <User className="h-5 w-5" />
+                      <User className="h-6 w-6" />
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-semibold text-gray-900">
-                        {post.profiles?.display_name || 'Anonymous'}
-                      </span>
-                      <span className="text-2xl">{post.emoji}</span>
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-gray-900">
+                          {post.profiles?.display_name || 'Anonymous'}
+                        </span>
+                        <span className="text-xs text-gray-500">•</span>
+                        <span className="text-gray-500 text-xs">{getTimeAgo(post.created_at)}</span>
+                      </div>
+                      <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
                     </div>
-                    <p className="text-gray-600 text-sm">{getTimeAgo(post.created_at)}</p>
+                  </div>
+                </div>
+
+                <div className="mb-4 ml-16">
+                  <div className="flex items-center gap-3 mb-2">
+                    <span 
+                      className="text-3xl p-2 rounded-full"
+                      style={{ backgroundColor: `${post.mood_color}20` }}
+                    >
+                      {post.emoji}
+                    </span>
+                    <p className="text-lg text-gray-800 font-medium flex-1">{post.content}</p>
                   </div>
                 </div>
 

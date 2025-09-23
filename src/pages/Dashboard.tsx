@@ -52,18 +52,25 @@ export default function Dashboard() {
       <Header />
 
       <main className="container mx-auto px-4 pt-20 pb-8">
-        <div className="max-w-2xl mx-auto space-y-8">
-          <div className="text-center">
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-2">
-              Welcome to ADMIREE
+        <div className="max-w-2xl mx-auto space-y-6">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-2">
+              ADMIREE
             </h1>
-            <p className="text-muted-foreground">
-              Share your mood and connect with others 🌈
+            <p className="text-muted-foreground text-sm">
+              Share your mood • Connect with others 🌈
             </p>
           </div>
 
           <MoodPost />
-          <MoodFeed />
+          
+          <div className="border-t border-white/30 pt-6">
+            <h2 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+              <Heart className="h-5 w-5 text-pink-500" fill="currentColor" />
+              Recent Moods
+            </h2>
+            <MoodFeed />
+          </div>
         </div>
       </main>
     </div>
