@@ -188,10 +188,6 @@ export const MoodFeed = () => {
                   </div>
                 </div>
 
-                <div className="mb-4">
-                  <p className="text-lg text-gray-800 font-medium">{post.content}</p>
-                </div>
-
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1">
                     {supportEmojis.map((emoji) => (

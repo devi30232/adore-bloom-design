@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { User, Camera } from 'lucide-react';
 import { toast } from 'sonner';
+import { ImageUpload } from './ImageUpload';
 
 interface ProfileModalProps {
   open: boolean;
@@ -29,6 +30,7 @@ export const ProfileModal = ({ open, onClose }: ProfileModalProps) => {
     avatar_url: ''
   });
   const [loading, setLoading] = useState(false);
+  const [showImageUpload, setShowImageUpload] = useState(false);
 
   useEffect(() => {
     if (open && user) {
@@ -99,6 +101,7 @@ export const ProfileModal = ({ open, onClose }: ProfileModalProps) => {
               <Button
                 size="icon"
                 variant="outline"
+                onClick={() => setShowImageUpload(true)}
                 className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full bg-gradient-to-r from-primary to-secondary text-white border-none shadow-lg hover:scale-110 transition-transform"
               >
                 <Camera className="h-4 w-4" />
@@ -154,6 +157,13 @@ export const ProfileModal = ({ open, onClose }: ProfileModalProps) => {
             </Button>
           </div>
         </div>
+        
+        <ImageUpload
+          open={showImageUpload}
+          onClose={() => setShowImageUpload(false)}
+          onImageSelect={(imageUrl) => setProfile({ ...profile, avatar_url: imageUrl })}
+          title="Change Profile Picture"
+        />
       </DialogContent>
     </Dialog>
   );

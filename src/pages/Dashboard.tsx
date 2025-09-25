@@ -51,14 +51,14 @@ export default function Dashboard() {
 
       <Header />
 
-      <main className="container mx-auto px-4 pt-20 pb-8">
+      <main className="container mx-auto px-4 pt-24 pb-8">
         <div className="max-w-2xl mx-auto space-y-6">
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-2">
-              ADMIREE
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-pink-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent mb-2">
+              Express Your Heart
             </h1>
-            <p className="text-muted-foreground text-sm">
-              Share your mood • Connect with others 🌈
+            <p className="text-muted-foreground text-base">
+              Share your feelings • Connect with souls 💝
             </p>
           </div>
 

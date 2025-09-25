@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, LogOut, Settings, HelpCircle, Bookmark, History } from 'lucide-react';
+import { User, LogOut, Settings, HelpCircle, Bookmark, History, Search, UserPlus, Edit } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -13,11 +13,20 @@ import {
 import { Button } from '@/components/ui/button';
 import { ProfileModal } from './ProfileModal';
 import { MyMoodsModal } from './MyMoodsModal';
+import { SearchModal } from './SearchModal';
+import { SettingsModal } from './SettingsModal';
+import { HelpModal } from './HelpModal';
+import { SuggestionsModal } from './SuggestionsModal';
+import admireLogo from '@/assets/admiree-logo.png';
 
 export const Header = () => {
   const { user, signOut } = useAuth();
   const [showProfile, setShowProfile] = useState(false);
   const [showMyMoods, setShowMyMoods] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const [userProfile, setUserProfile] = useState<{ avatar_url?: string; display_name?: string } | null>(null);
 
   useEffect(() => {
@@ -44,51 +53,93 @@ export const Header = () => {
 
   return (
     <>
-      <header className="fixed top-0 right-0 z-50 p-4">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="relative h-12 w-12 rounded-full bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 hover:scale-105 transition-all">
-              <Avatar className="h-10 w-10 border-2 border-white/30">
-                <AvatarImage src={userProfile?.avatar_url || ""} alt="Profile" />
-                <AvatarFallback className="bg-gradient-to-br from-primary to-secondary text-white">
-                  <User className="h-5 w-5" />
-                </AvatarFallback>
-              </Avatar>
+      <header className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-white/30 shadow-sm">
+        <div className="flex items-center justify-between px-4 py-3">
+          {/* Logo */}
+          <div className="flex items-center gap-3">
+            <img src={admireLogo} alt="ADMIREE" className="h-8 w-8" />
+            <h1 className="font-bold text-xl text-primary">ADMIREE</h1>
+          </div>
+          
+          {/* Navigation Actions */}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowSearch(true)}
+              className="h-9 w-9 p-0"
+            >
+              <Search className="h-4 w-4" />
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-56 bg-white/95 backdrop-blur-md border-white/20" align="end">
-            <DropdownMenuItem onClick={() => setShowProfile(true)} className="cursor-pointer">
-              <User className="mr-2 h-4 w-4" />
-              Edit Profile
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setShowMyMoods(true)} className="cursor-pointer">
-              <History className="mr-2 h-4 w-4" />
-              My Moods
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="cursor-pointer">
-              <Bookmark className="mr-2 h-4 w-4" />
-              Saved Moods
-            </DropdownMenuItem>
-            <DropdownMenuItem className="cursor-pointer">
-              <Settings className="mr-2 h-4 w-4" />
-              Settings
-            </DropdownMenuItem>
-            <DropdownMenuItem className="cursor-pointer">
-              <HelpCircle className="mr-2 h-4 w-4" />
-              Help & Support
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={signOut} className="cursor-pointer text-red-600">
-              <LogOut className="mr-2 h-4 w-4" />
-              Sign out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowSuggestions(true)}
+              className="h-9 w-9 p-0"
+            >
+              <UserPlus className="h-4 w-4" />
+            </Button>
+            
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-9 w-9 rounded-full hover:scale-105 transition-all">
+                  <Avatar className="h-8 w-8 border-2 border-white/30">
+                    <AvatarImage src={userProfile?.avatar_url || ""} alt="Profile" />
+                    <AvatarFallback className="bg-gradient-to-br from-primary to-secondary text-white">
+                      <User className="h-4 w-4" />
+                    </AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56 bg-white/95 backdrop-blur-md border-white/20" align="end">
+                <DropdownMenuItem onClick={() => setShowProfile(true)} className="cursor-pointer">
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit Profile
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setShowMyMoods(true)} className="cursor-pointer">
+                  <History className="mr-2 h-4 w-4" />
+                  My Moods
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setShowSuggestions(true)} className="cursor-pointer">
+                  <UserPlus className="mr-2 h-4 w-4" />
+                  Find People
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setShowSearch(true)} className="cursor-pointer">
+                  <Search className="mr-2 h-4 w-4" />
+                  Search
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="cursor-pointer">
+                  <Bookmark className="mr-2 h-4 w-4" />
+                  Saved Moods
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setShowSettings(true)} className="cursor-pointer">
+                  <Settings className="mr-2 h-4 w-4" />
+                  Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setShowHelp(true)} className="cursor-pointer">
+                  <HelpCircle className="mr-2 h-4 w-4" />
+                  Help & Support
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={signOut} className="cursor-pointer text-red-600">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
       </header>
 
       <ProfileModal open={showProfile} onClose={() => setShowProfile(false)} />
       <MyMoodsModal open={showMyMoods} onClose={() => setShowMyMoods(false)} />
+      <SearchModal open={showSearch} onClose={() => setShowSearch(false)} />
+      <SettingsModal open={showSettings} onClose={() => setShowSettings(false)} />
+      <HelpModal open={showHelp} onClose={() => setShowHelp(false)} />
+      <SuggestionsModal open={showSuggestions} onClose={() => setShowSuggestions(false)} />
     </>
   );
 };
