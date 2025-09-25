@@ -49,6 +49,7 @@ export type Database = {
           created_at: string
           emoji: string
           id: string
+          is_private: boolean
           mood_color: string
           user_id: string
         }
@@ -57,6 +58,7 @@ export type Database = {
           created_at?: string
           emoji: string
           id?: string
+          is_private?: boolean
           mood_color: string
           user_id: string
         }
@@ -65,6 +67,7 @@ export type Database = {
           created_at?: string
           emoji?: string
           id?: string
+          is_private?: boolean
           mood_color?: string
           user_id?: string
         }

@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Calendar, Heart, Trash2 } from 'lucide-react';
+import { Calendar, Heart, Trash2, Lock, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
@@ -20,6 +20,7 @@ interface MoodPost {
   emoji: string;
   mood_color: string;
   created_at: string;
+  is_private: boolean;
 }
 
 export const MyMoodsModal = ({ open, onClose }: MyMoodsModalProps) => {
@@ -132,6 +133,22 @@ export const MyMoodsModal = ({ open, onClose }: MyMoodsModalProps) => {
                             }}
                           >
                             {getTimeAgo(mood.created_at)}
+                          </Badge>
+                          <Badge 
+                            variant="outline" 
+                            className="text-xs flex items-center gap-1"
+                          >
+                            {mood.is_private ? (
+                              <>
+                                <Lock className="h-3 w-3" />
+                                Private
+                              </>
+                            ) : (
+                              <>
+                                <Globe className="h-3 w-3" />
+                                Public
+                              </>
+                            )}
                           </Badge>
                         </div>
                       </div>

@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { Heart, MessageCircle, Sparkles } from 'lucide-react';
+import { Heart, MessageCircle, Sparkles, Lock, Globe } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { Switch } from '@/components/ui/switch';
 
 const moodColors = [
   { name: 'Happy', color: '#FFD700', emoji: '😊' },
@@ -25,6 +26,7 @@ export const MoodPost = () => {
   const [content, setContent] = useState('');
   const [selectedMood, setSelectedMood] = useState(moodColors[0]);
   const [isPosting, setIsPosting] = useState(false);
+  const [isPrivate, setIsPrivate] = useState(false);
 
   const handlePost = async () => {
     if (!user || !content.trim()) return;
@@ -37,7 +39,8 @@ export const MoodPost = () => {
         user_id: user.id,
         content: content.trim(),
         emoji: selectedMood.emoji,
-        mood_color: selectedMood.color
+        mood_color: selectedMood.color,
+        is_private: isPrivate
       });
 
     if (error) {
@@ -97,6 +100,23 @@ export const MoodPost = () => {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="flex items-center justify-between p-3 bg-white/40 rounded-lg border border-white/30">
+            <div className="flex items-center gap-2">
+              {isPrivate ? (
+                <Lock className="h-4 w-4 text-muted-foreground" />
+              ) : (
+                <Globe className="h-4 w-4 text-muted-foreground" />
+              )}
+              <span className="text-sm font-medium text-muted-foreground">
+                {isPrivate ? 'Private mood' : 'Public mood'}
+              </span>
+            </div>
+            <Switch
+              checked={isPrivate}
+              onCheckedChange={setIsPrivate}
+            />
           </div>
 
           <Button
