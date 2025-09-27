@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { useTheme } from '@/contexts/ThemeContext';
 import { 
   Settings, 
   Bell, 
@@ -27,6 +28,7 @@ interface SettingsModalProps {
 }
 
 export const SettingsModal = ({ open, onClose }: SettingsModalProps) => {
+  const { theme, setTheme } = useTheme();
   const [notifications, setNotifications] = useState({
     reactions: true,
     deems: true,
@@ -39,8 +41,6 @@ export const SettingsModal = ({ open, onClose }: SettingsModalProps) => {
     showOnlineStatus: true,
     allowDeems: true
   });
-  
-  const [theme, setTheme] = useState('light');
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
