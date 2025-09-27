@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { TrendingUp, Calendar } from 'lucide-react';
 
 interface MoodData {
@@ -79,36 +78,29 @@ export const MoodTimeline = () => {
       </CardHeader>
       <CardContent>
         {moodData.length > 0 ? (
-          <div className="h-48">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={moodData}>
-                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                <XAxis 
-                  dataKey="date" 
-                  className="text-xs" 
-                  tick={{ fontSize: 10 }}
-                />
-                <YAxis 
-                  domain={[1, 5]} 
-                  className="text-xs"
-                  tick={{ fontSize: 10 }}
-                />
-                <Tooltip 
-                  labelFormatter={(label) => `Date: ${label}`}
-                  formatter={(value: number, name: string) => [
-                    `${value}/5`, 
-                    name === 'moodScore' ? 'Mood Score' : name
-                  ]}
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="moodScore" 
-                  stroke="hsl(var(--primary))" 
-                  strokeWidth={2}
-                  dot={{ fill: 'hsl(var(--primary))', strokeWidth: 2, r: 4 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+          <div className="space-y-3">
+            <div className="text-xs text-muted-foreground text-center mb-2">
+              Mood Score (1-5) over the last 30 days
+            </div>
+            <div className="space-y-2">
+              {moodData.slice(-7).map((data, index) => (
+                <div key={index} className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">{data.date}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="w-24 bg-muted rounded-full h-2 overflow-hidden">
+                      <div 
+                        className="h-full bg-gradient-to-r from-primary to-secondary transition-all duration-300"
+                        style={{ width: `${(data.moodScore / 5) * 100}%` }}
+                      />
+                    </div>
+                    <span className="text-sm font-medium w-8 text-right">{data.moodScore}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="text-xs text-center text-muted-foreground mt-3">
+              Average: {(moodData.reduce((acc, d) => acc + d.moodScore, 0) / moodData.length).toFixed(1)}/5
+            </div>
           </div>
         ) : (
           <div className="text-center py-8 text-muted-foreground">
