@@ -33,6 +33,7 @@ export const AnonymousMoodRooms = () => {
   const [newPost, setNewPost] = useState('');
   const [selectedEmoji, setSelectedEmoji] = useState('😊');
   const [loading, setLoading] = useState(false);
+  const sb = supabase as any;
 
   useEffect(() => {
     if (selectedRoom) {
@@ -44,7 +45,7 @@ export const AnonymousMoodRooms = () => {
     if (!selectedRoom) return;
 
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await sb
       .from('anonymous_mood_posts')
       .select('*')
       .eq('room_name', selectedRoom)
@@ -62,14 +63,13 @@ export const AnonymousMoodRooms = () => {
 
     const roomColor = moodRooms.find(room => room.name === selectedRoom)?.color || '#FFD700';
 
-    const { error } = await supabase
+    const { error } = await sb
       .from('anonymous_mood_posts')
       .insert({
         content: newPost,
         emoji: selectedEmoji,
         mood_color: roomColor,
-        room_name: selectedRoom,
-        user_id: user.id
+        room_name: selectedRoom
       });
 
     if (error) {

@@ -43,6 +43,33 @@ export type Database = {
           },
         ]
       }
+      anonymous_mood_posts: {
+        Row: {
+          content: string
+          created_at: string
+          emoji: string
+          id: string
+          mood_color: string
+          room_name: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          emoji: string
+          id?: string
+          mood_color: string
+          room_name: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          emoji?: string
+          id?: string
+          mood_color?: string
+          room_name?: string
+        }
+        Relationships: []
+      }
       friend_requests: {
         Row: {
           created_at: string
@@ -67,6 +94,27 @@ export type Database = {
           requester_id?: string
           status?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      friendships: {
+        Row: {
+          created_at: string
+          friend_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          friend_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          friend_id?: string
+          id?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -161,6 +209,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      secret_mood_shares: {
+        Row: {
+          content: string
+          created_at: string
+          emoji: string
+          id: string
+          is_responded: boolean
+          kind_response: string | null
+          recipient_id: string
+          sender_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          emoji: string
+          id?: string
+          is_responded?: boolean
+          kind_response?: string | null
+          recipient_id: string
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          emoji?: string
+          id?: string
+          is_responded?: boolean
+          kind_response?: string | null
+          recipient_id?: string
+          sender_id?: string
+        }
+        Relationships: []
       }
     }
     Views: {

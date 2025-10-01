@@ -25,6 +25,7 @@ export const SecretMoodShare = () => {
   const [selectedEmoji, setSelectedEmoji] = useState('💝');
   const [responseText, setResponseText] = useState('');
   const [respondingTo, setRespondingTo] = useState<string | null>(null);
+  const sb = supabase as any;
 
   useEffect(() => {
     if (user) {
@@ -36,7 +37,7 @@ export const SecretMoodShare = () => {
   const fetchMyShares = async () => {
     if (!user) return;
 
-    const { data } = await supabase
+    const { data } = await sb
       .from('secret_mood_shares')
       .select('*')
       .eq('sender_id', user.id)
@@ -51,10 +52,10 @@ export const SecretMoodShare = () => {
   const fetchReceivedShares = async () => {
     if (!user) return;
 
-    const { data } = await supabase
+    const { data } = await sb
       .from('secret_mood_shares')
       .select('*')
-      .eq('receiver_id', user.id)
+      .eq('recipient_id', user.id)
       .order('created_at', { ascending: false })
       .limit(5);
 
@@ -80,11 +81,11 @@ export const SecretMoodShare = () => {
 
     const randomProfile = profiles[Math.floor(Math.random() * profiles.length)];
 
-    const { error } = await supabase
+    const { error } = await sb
       .from('secret_mood_shares')
       .insert({
         sender_id: user.id,
-        receiver_id: randomProfile.user_id,
+        recipient_id: randomProfile.user_id,
         content: newShare,
         emoji: selectedEmoji,
         is_responded: false
@@ -102,7 +103,7 @@ export const SecretMoodShare = () => {
   const sendKindResponse = async (shareId: string) => {
     if (!responseText.trim()) return;
 
-    const { error } = await supabase
+    const { error } = await sb
       .from('secret_mood_shares')
       .update({
         kind_response: responseText,
