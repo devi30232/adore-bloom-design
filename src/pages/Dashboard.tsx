@@ -2,14 +2,13 @@ import { useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Header } from '@/components/Header';
-import { MoodPost } from '@/components/MoodPost';
-import { MoodFeed } from '@/components/MoodFeed';
 import { MoodStreaks } from '@/components/MoodStreaks';
 import { MoodTimeline } from '@/components/MoodTimeline';
 import { MoodBadges } from '@/components/MoodBadges';
-import { DailyMoodChallenge } from '@/components/DailyMoodChallenge';
 import { FriendSuggestions } from '@/components/FriendSuggestions';
-import { Heart, Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Heart, Sparkles, Plus, Users, TrendingUp } from 'lucide-react';
 
 export default function Dashboard() {
   const { user, loading } = useAuth();
@@ -69,22 +68,50 @@ export default function Dashboard() {
           <div className="space-y-6">
             <div className="text-center mb-8">
               <h1 className="text-4xl font-bold bg-gradient-to-r from-primary via-secondary to-primary bg-clip-text text-transparent mb-2">
-                Express Your Heart
+                Welcome Back!
               </h1>
               <p className="text-muted-foreground text-base">
-                Share your feelings • Connect with souls 💝
+                Express your feelings • Connect with souls 💝
               </p>
             </div>
 
-            <MoodPost />
-            <DailyMoodChallenge />
-            
-            <div className="border-t border-border pt-6">
-              <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <Heart className="h-5 w-5 text-primary" fill="currentColor" />
-                Recent Moods
-              </h2>
-              <MoodFeed />
+            {/* Quick Actions */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/feed')}>
+                <CardContent className="p-6 text-center">
+                  <Plus className="h-8 w-8 mx-auto mb-2 text-primary" />
+                  <h3 className="font-semibold mb-1">Share Mood</h3>
+                  <p className="text-sm text-muted-foreground">Express how you're feeling</p>
+                </CardContent>
+              </Card>
+              
+              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/profile')}>
+                <CardContent className="p-6 text-center">
+                  <Users className="h-8 w-8 mx-auto mb-2 text-primary" />
+                  <h3 className="font-semibold mb-1">My Profile</h3>
+                  <p className="text-sm text-muted-foreground">View your posts & stats</p>
+                </CardContent>
+              </Card>
+              
+              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/feed')}>
+                <CardContent className="p-6 text-center">
+                  <TrendingUp className="h-8 w-8 mx-auto mb-2 text-primary" />
+                  <h3 className="font-semibold mb-1">Feed</h3>
+                  <p className="text-sm text-muted-foreground">See what friends are sharing</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Navigation to Feed */}
+            <div className="text-center">
+              <Button 
+                onClick={() => navigate('/feed')} 
+                size="lg"
+                className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90"
+              >
+                <Heart className="h-4 w-4 mr-2" fill="currentColor" />
+                Go to Feed
+              </Button>
             </div>
           </div>
 

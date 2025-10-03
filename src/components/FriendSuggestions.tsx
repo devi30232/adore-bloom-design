@@ -54,18 +54,45 @@ export const FriendSuggestions = () => {
   const fetchSentRequests = async () => {
     if (!user) return;
 
-    // For now, we'll use a simple approach without the friend_requests table
-    // This will be updated once the database types are regenerated
-    setSentRequests([]);
+    try {
+      const { data } = await supabase
+        .from('friend_requests')
+        .select('requested_id')
+        .eq('requester_id', user.id)
+        .eq('status', 'pending');
+
+      if (data) {
+        setSentRequests(data.map(req => req.requested_id));
+      }
+    } catch (error) {
+      console.error('Error fetching sent requests:', error);
+    }
   };
 
   const sendFriendRequest = async (targetUserId: string) => {
     if (!user) return;
 
-    // For now, just show success message and update UI
-    // This will be updated once the database types are regenerated
-    toast.success('Friend request sent!');
-    setSentRequests(prev => [...prev, targetUserId]);
+    try {
+      const { error } = await supabase
+        .from('friend_requests')
+        .insert({
+          requester_id: user.id,
+          requested_id: targetUserId,
+          status: 'pending'
+        });
+
+      if (error) {
+        console.error('Error sending friend request:', error);
+        toast.error('Failed to send friend request');
+        return;
+      }
+
+      toast.success('Friend request sent!');
+      setSentRequests(prev => [...prev, targetUserId]);
+    } catch (error) {
+      console.error('Error sending friend request:', error);
+      toast.error('Failed to send friend request');
+    }
   };
 
   if (loading) {

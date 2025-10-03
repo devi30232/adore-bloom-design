@@ -9,6 +9,7 @@ import { Heart, Eye, EyeOff, Mail, Lock, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -32,6 +33,40 @@ const Login = () => {
     } else {
       toast.success("Login successful!");
       navigate('/dashboard');
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/dashboard`
+        }
+      });
+      
+      if (error) {
+        toast.error('Failed to sign in with Google');
+      }
+    } catch (error) {
+      toast.error('Failed to sign in with Google');
+    }
+  };
+
+  const handleFacebookLogin = async () => {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'facebook',
+        options: {
+          redirectTo: `${window.location.origin}/dashboard`
+        }
+      });
+      
+      if (error) {
+        toast.error('Failed to sign in with Facebook');
+      }
+    } catch (error) {
+      toast.error('Failed to sign in with Facebook');
     }
   };
 
@@ -156,6 +191,7 @@ const Login = () => {
                   variant="outline"
                   size="sm"
                   className="w-12 h-12 rounded-full border-primary/20 hover:border-primary hover:bg-primary/10"
+                  onClick={handleGoogleLogin}
                 >
                   G
                 </Button>
@@ -164,6 +200,7 @@ const Login = () => {
                   variant="outline"
                   size="sm"
                   className="w-12 h-12 rounded-full border-primary/20 hover:border-primary hover:bg-primary/10"
+                  onClick={handleFacebookLogin}
                 >
                   F
                 </Button>
@@ -172,6 +209,8 @@ const Login = () => {
                   variant="outline"
                   size="sm"
                   className="w-12 h-12 rounded-full border-primary/20 hover:border-primary hover:bg-primary/10"
+                  disabled
+                  title="Coming Soon"
                 >
                   A
                 </Button>

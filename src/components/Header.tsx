@@ -17,10 +17,12 @@ import { SearchModal } from './SearchModal';
 import { SettingsModal } from './SettingsModal';
 import { HelpModal } from './HelpModal';
 import { SuggestionsModal } from './SuggestionsModal';
+import { useNavigate } from 'react-router-dom';
 import admireLogo from '@/assets/admiree-logo.png';
 
 export const Header = () => {
   const { user, signOut } = useAuth();
+  const navigate = useNavigate();
   const [showProfile, setShowProfile] = useState(false);
   const [showMyMoods, setShowMyMoods] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
@@ -56,7 +58,10 @@ export const Header = () => {
       <header className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-white/30 shadow-sm">
         <div className="flex items-center justify-between px-4 py-3">
           {/* Logo */}
-          <div className="flex items-center gap-3">
+          <div 
+            className="flex items-center gap-3 cursor-pointer" 
+            onClick={() => navigate('/feed')}
+          >
             <img src={admireLogo} alt="ADMIREE" className="h-8 w-8" />
             <h1 className="font-bold text-xl text-primary">ADMIREE</h1>
           </div>
@@ -93,9 +98,9 @@ export const Header = () => {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56 bg-white/95 backdrop-blur-md border-white/20" align="end">
-                <DropdownMenuItem onClick={() => setShowProfile(true)} className="cursor-pointer">
+                <DropdownMenuItem onClick={() => navigate('/profile')} className="cursor-pointer">
                   <Edit className="mr-2 h-4 w-4" />
-                  Edit Profile
+                  Profile
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setShowMyMoods(true)} className="cursor-pointer">
                   <History className="mr-2 h-4 w-4" />
@@ -115,11 +120,11 @@ export const Header = () => {
                   <Bookmark className="mr-2 h-4 w-4" />
                   Saved Moods
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setShowSettings(true)} className="cursor-pointer">
+                <DropdownMenuItem onClick={() => navigate('/settings')} className="cursor-pointer">
                   <Settings className="mr-2 h-4 w-4" />
                   Settings
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setShowHelp(true)} className="cursor-pointer">
+                <DropdownMenuItem onClick={() => navigate('/help')} className="cursor-pointer">
                   <HelpCircle className="mr-2 h-4 w-4" />
                   Help & Support
                 </DropdownMenuItem>
