@@ -6,6 +6,7 @@ import { MoodStreaks } from '@/components/MoodStreaks';
 import { MoodTimeline } from '@/components/MoodTimeline';
 import { MoodBadges } from '@/components/MoodBadges';
 import { FriendSuggestions } from '@/components/FriendSuggestions';
+import { AnonymousLiveChatPreview } from '@/components/AnonymousLiveChatPreview';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Heart, Sparkles, Plus, Users, TrendingUp } from 'lucide-react';
@@ -118,6 +119,7 @@ export default function Dashboard() {
           {/* Right Sidebar */}
           <div className="space-y-4">
             <MoodTimeline />
+            <AnonymousLiveChatPreview />
           </div>
         </div>
       </main>

@@ -22,6 +22,27 @@ export const MoodBadges = () => {
   useEffect(() => {
     if (user) {
       calculateBadges();
+      
+      // Set up realtime subscription for mood posts
+      const channel = supabase
+        .channel('mood-posts-changes')
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'mood_posts',
+            filter: `user_id=eq.${user.id}`
+          },
+          () => {
+            calculateBadges();
+          }
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(channel);
+      };
     }
   }, [user]);
 
