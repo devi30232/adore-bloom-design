@@ -39,11 +39,19 @@ export const MoodFeed = () => {
   const [feedbackPost, setFeedbackPost] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchPosts();
-    fetchReactions();
-  }, []);
+    if (user) {
+      fetchPosts();
+      fetchReactions();
+    }
+  }, [user]);
 
   const fetchPosts = async () => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    // Fetch posts with RLS handling visibility automatically
     const { data, error } = await supabase
       .from('mood_posts')
       .select(`
@@ -56,7 +64,9 @@ export const MoodFeed = () => {
       .order('created_at', { ascending: false })
       .limit(20);
 
-    if (data) {
+    if (error) {
+      console.error('Error fetching posts:', error);
+    } else if (data) {
       setPosts(data as any);
     }
     setLoading(false);
