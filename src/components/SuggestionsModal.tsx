@@ -5,6 +5,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { User, UserPlus, Heart, Sparkles, TrendingUp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
 
 interface SuggestionsModalProps {
   open: boolean;
@@ -13,26 +15,33 @@ interface SuggestionsModalProps {
 
 interface UserProfile {
   id: string;
+  user_id: string;
   display_name: string;
   avatar_url: string;
   bio: string;
 }
 
 export const SuggestionsModal = ({ open, onClose }: SuggestionsModalProps) => {
+  const { user } = useAuth();
   const [suggestions, setSuggestions] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(false);
+  const [sentRequests, setSentRequests] = useState<string[]>([]);
 
   useEffect(() => {
-    if (open) {
+    if (open && user) {
       fetchSuggestions();
+      fetchSentRequests();
     }
-  }, [open]);
+  }, [open, user]);
 
   const fetchSuggestions = async () => {
+    if (!user) return;
+    
     setLoading(true);
     const { data } = await supabase
       .from('profiles')
       .select('*')
+      .neq('user_id', user.id)
       .not('display_name', 'is', null)
       .limit(8);
     
@@ -40,6 +49,46 @@ export const SuggestionsModal = ({ open, onClose }: SuggestionsModalProps) => {
       setSuggestions(data as UserProfile[]);
     }
     setLoading(false);
+  };
+
+  const fetchSentRequests = async () => {
+    if (!user) return;
+
+    const { data } = await supabase
+      .from('friend_requests')
+      .select('requested_id')
+      .eq('requester_id', user.id)
+      .eq('status', 'pending');
+
+    if (data) {
+      setSentRequests(data.map(req => req.requested_id));
+    }
+  };
+
+  const sendFriendRequest = async (targetUserId: string) => {
+    if (!user) return;
+
+    try {
+      const { error } = await supabase
+        .from('friend_requests')
+        .insert({
+          requester_id: user.id,
+          requested_id: targetUserId,
+          status: 'pending'
+        });
+
+      if (error) {
+        console.error('Error sending friend request:', error);
+        toast.error('Failed to send friend request');
+        return;
+      }
+
+      toast.success('Friend request sent!');
+      setSentRequests(prev => [...prev, targetUserId]);
+    } catch (error) {
+      console.error('Error sending friend request:', error);
+      toast.error('Failed to send friend request');
+    }
   };
 
   const suggestionCategories = [
@@ -102,26 +151,32 @@ export const SuggestionsModal = ({ open, onClose }: SuggestionsModalProps) => {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {suggestions.map((user) => (
-                  <div key={user.id} className="flex items-center justify-between p-4 border rounded-lg bg-card hover:shadow-md transition-shadow">
+                {suggestions.map((profile) => (
+                  <div key={profile.id} className="flex items-center justify-between p-4 border rounded-lg bg-card hover:shadow-md transition-shadow">
                     <div className="flex items-center gap-3">
                       <Avatar className="h-12 w-12">
-                        <AvatarImage src={user.avatar_url} />
+                        <AvatarImage src={profile.avatar_url} />
                         <AvatarFallback>
                           <User className="h-6 w-6" />
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <p className="font-medium text-sm">{user.display_name || 'Anonymous'}</p>
+                          <p className="font-medium text-sm">{profile.display_name || 'Anonymous'}</p>
                           <Badge variant="secondary" className="text-xs">New</Badge>
                         </div>
                         <p className="text-xs text-muted-foreground line-clamp-1">
-                          {user.bio || "Spreading positive vibes"}
+                          {profile.bio || "Spreading positive vibes"}
                         </p>
                       </div>
                     </div>
-                    <Button size="sm" variant="outline" className="ml-2">
+                    <Button 
+                      size="sm" 
+                      variant={sentRequests.includes(profile.user_id) ? "secondary" : "outline"}
+                      onClick={() => sendFriendRequest(profile.user_id)}
+                      disabled={sentRequests.includes(profile.user_id)}
+                      className="ml-2"
+                    >
                       <UserPlus className="h-4 w-4" />
                     </Button>
                   </div>

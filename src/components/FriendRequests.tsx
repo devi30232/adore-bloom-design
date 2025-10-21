@@ -13,7 +13,8 @@ interface FriendRequest {
   requested_id: string;
   status: 'pending' | 'accepted' | 'declined';
   created_at: string;
-  profiles?: {
+  requester?: {
+    user_id: string;
     display_name: string;
     avatar_url: string;
     bio: string;
@@ -59,8 +60,13 @@ export const FriendRequests = () => {
     const { data, error } = await supabase
       .from('friend_requests')
       .select(`
-        *,
-        profiles!friend_requests_requester_id_fkey (
+        id,
+        requester_id,
+        requested_id,
+        status,
+        created_at,
+        requester:profiles!friend_requests_requester_id_fkey(
+          user_id,
           display_name,
           avatar_url,
           bio
@@ -162,18 +168,18 @@ export const FriendRequests = () => {
           <div key={request.id} className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <Avatar className="h-10 w-10">
-                <AvatarImage src={request.profiles?.avatar_url} alt={request.profiles?.display_name} />
+                <AvatarImage src={request.requester?.avatar_url} alt={request.requester?.display_name} />
                 <AvatarFallback>
                   <User className="h-5 w-5" />
                 </AvatarFallback>
               </Avatar>
               <div>
                 <p className="font-medium text-sm">
-                  {request.profiles?.display_name || 'Anonymous'}
+                  {request.requester?.display_name || 'Anonymous'}
                 </p>
-                {request.profiles?.bio && (
+                {request.requester?.bio && (
                   <p className="text-xs text-muted-foreground truncate max-w-[150px]">
-                    {request.profiles.bio}
+                    {request.requester.bio}
                   </p>
                 )}
               </div>
