@@ -117,7 +117,7 @@ export const DailyMoodChallenge = () => {
       .from('mood_posts')
       .insert({
         user_id: user.id,
-        content: `Daily Challenge: ${todayChallenge.prompt}\n\n${response}`,
+        content: response.trim(),
         emoji,
         mood_color: moodColor,
         is_private: false

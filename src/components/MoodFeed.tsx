@@ -84,7 +84,8 @@ export const MoodFeed = () => {
       profiles: profileMap[p.user_id] || null,
     })) as MoodPost[];
 
-    setPosts(merged);
+    const filtered = (merged || []).filter(p => p.user_id !== user?.id);
+    setPosts(filtered);
     setLoading(false);
   };
 
@@ -250,7 +251,7 @@ export const MoodFeed = () => {
                       className="text-xs"
                     >
                       <MessageCircle className="h-3 w-3 mr-1" />
-                      Deem
+                      {`Deem ${post.profiles?.display_name?.split(' ')[0] || ''}`}
                     </Button>
                   </div>
                 </div>

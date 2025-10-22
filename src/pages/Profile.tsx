@@ -25,6 +25,13 @@ interface MoodPost {
   created_at: string;
 }
 
+interface UserSummary {
+  user_id: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+}
+
 export default function Profile() {
   const { user } = useAuth();
   const navigate = useNavigate();
