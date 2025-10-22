@@ -69,6 +69,58 @@ export const SuggestionsModal = ({ open, onClose }: SuggestionsModalProps) => {
     if (!user) return;
 
     try {
+      // 1) If they already requested you, auto-accept and create friendship (Instagram-like mutual)
+      const { data: reverseReq } = await supabase
+        .from('friend_requests')
+        .select('id, requester_id')
+        .eq('requester_id', targetUserId)
+        .eq('requested_id', user.id)
+        .eq('status', 'pending')
+        .maybeSingle();
+
+      if (reverseReq?.id) {
+        const { error: updateErr } = await supabase
+          .from('friend_requests')
+          .update({ status: 'accepted' })
+          .eq('id', reverseReq.id);
+        if (updateErr) throw updateErr;
+
+        const { error: friendshipErr } = await supabase
+          .from('friendships')
+          .insert([
+            { user_id: user.id, friend_id: targetUserId },
+            { user_id: targetUserId, friend_id: user.id }
+          ]);
+
+        if (friendshipErr) {
+          const code = (friendshipErr as any)?.code;
+          const msg = String((friendshipErr as any)?.message || '').toLowerCase();
+          if (code !== '23505' && !msg.includes('duplicate')) {
+            throw friendshipErr;
+          }
+        }
+
+        toast.success("You're now friends! ✨");
+        setSentRequests(prev => [...prev, targetUserId]);
+        return;
+      }
+
+      // 2) Avoid duplicates if we already sent
+      const { data: existing } = await supabase
+        .from('friend_requests')
+        .select('id')
+        .eq('requester_id', user.id)
+        .eq('requested_id', targetUserId)
+        .eq('status', 'pending')
+        .maybeSingle();
+
+      if (existing?.id) {
+        toast.success('Friend request already sent');
+        setSentRequests(prev => [...prev, targetUserId]);
+        return;
+      }
+
+      // 3) Send new request
       const { error } = await supabase
         .from('friend_requests')
         .insert({

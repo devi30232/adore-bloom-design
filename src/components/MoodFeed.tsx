@@ -51,24 +51,40 @@ export const MoodFeed = () => {
       return;
     }
 
-    // Fetch posts with RLS handling visibility automatically
-    const { data, error } = await supabase
+    // Fetch posts with RLS handling visibility automatically (avoid profile join blocking results)
+    const { data: postData, error: postsError } = await supabase
       .from('mood_posts')
-      .select(`
-        *,
-        profiles (
-          display_name,
-          avatar_url
-        )
-      `)
+      .select('id, content, emoji, mood_color, created_at, user_id')
       .order('created_at', { ascending: false })
       .limit(20);
 
-    if (error) {
-      console.error('Error fetching posts:', error);
-    } else if (data) {
-      setPosts(data as any);
+    if (postsError) {
+      console.error('Error fetching posts:', postsError);
+      setLoading(false);
+      return;
     }
+
+    // Map profiles separately to ensure public posts are visible even if profile is private
+    const userIds = Array.from(new Set((postData || []).map(p => p.user_id)));
+    let profileMap: Record<string, { display_name: string; avatar_url: string } | null> = {};
+    if (userIds.length > 0) {
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_url')
+        .in('user_id', userIds);
+
+      profileMap = (profileData || []).reduce((acc, p) => {
+        acc[p.user_id] = { display_name: p.display_name, avatar_url: p.avatar_url };
+        return acc;
+      }, {} as Record<string, { display_name: string; avatar_url: string } | null>);
+    }
+
+    const merged = (postData || []).map(p => ({
+      ...p,
+      profiles: profileMap[p.user_id] || null,
+    })) as MoodPost[];
+
+    setPosts(merged);
     setLoading(false);
   };
 
