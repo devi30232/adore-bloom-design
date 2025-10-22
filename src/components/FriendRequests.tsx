@@ -96,7 +96,7 @@ export const FriendRequests = () => {
 
       if (updateError) throw updateError;
 
-      // Create friendship (bidirectional)
+      // Create friendship (bidirectional). Allow either side to insert; ignore duplicate errors
       const { error: friendshipError } = await supabase
         .from('friendships')
         .insert([
@@ -104,7 +104,13 @@ export const FriendRequests = () => {
           { user_id: requesterId, friend_id: user.id }
         ]);
 
-      if (friendshipError) throw friendshipError;
+      if (friendshipError) {
+        const code = (friendshipError as any)?.code;
+        const msg = String((friendshipError as any)?.message || '').toLowerCase();
+        if (code !== '23505' && !msg.includes('duplicate')) {
+          throw friendshipError;
+        }
+      }
 
       toast.success('Friend request accepted!');
       fetchRequests();

@@ -5,7 +5,7 @@ import { Header } from '@/components/Header';
 import { MoodStreaks } from '@/components/MoodStreaks';
 import { MoodTimeline } from '@/components/MoodTimeline';
 import { MoodBadges } from '@/components/MoodBadges';
-import { FriendSuggestions } from '@/components/FriendSuggestions';
+
 import { FriendRequests } from '@/components/FriendRequests';
 import { AnonymousLiveChatPreview } from '@/components/AnonymousLiveChatPreview';
 import { Button } from '@/components/ui/button';
@@ -64,7 +64,6 @@ export default function Dashboard() {
             <MoodStreaks />
             <MoodBadges />
             <FriendRequests />
-            <FriendSuggestions />
           </div>
 
           {/* Main Content */}
