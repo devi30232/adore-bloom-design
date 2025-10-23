@@ -79,7 +79,7 @@ export default function Dashboard() {
 
             {/* Quick Actions */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/feed')}>
+              <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate('/share-mood')}>
                 <CardContent className="p-6 text-center">
                   <Plus className="h-8 w-8 mx-auto mb-2 text-primary" />
                   <h3 className="font-semibold mb-1">Share Mood</h3>

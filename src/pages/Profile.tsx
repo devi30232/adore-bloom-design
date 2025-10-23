@@ -32,6 +32,16 @@ interface UserSummary {
   bio: string | null;
 }
 
+interface Following {
+  id: string;
+  friend_id: string;
+  profiles: {
+    display_name: string | null;
+    avatar_url: string | null;
+    bio: string | null;
+  } | null;
+}
+
 export default function Profile() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -39,6 +49,8 @@ export default function Profile() {
   const [posts, setPosts] = useState<MoodPost[]>([]);
   const [friendsCount, setFriendsCount] = useState(0);
   const [followersCount, setFollowersCount] = useState(0);
+  const [following, setFollowing] = useState<Following[]>([]);
+  const [followers, setFollowers] = useState<Following[]>([]);
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -83,20 +95,30 @@ export default function Profile() {
   const fetchStats = async () => {
     if (!user) return;
 
-    // Fetch friends count
-    const { count: friendsCount } = await supabase
+    // Fetch following with profiles
+    const { data: followingData } = await supabase
       .from('friendships')
-      .select('*', { count: 'exact' })
+      .select(`
+        id,
+        friend_id,
+        profiles!friendships_friend_id_fkey(display_name, avatar_url, bio)
+      `)
       .eq('user_id', user.id);
 
-    // Fetch followers count (friends who added this user)
-    const { count: followersCount } = await supabase
+    // Fetch followers with profiles
+    const { data: followersData } = await supabase
       .from('friendships')
-      .select('*', { count: 'exact' })
+      .select(`
+        id,
+        friend_id:user_id,
+        profiles!friendships_user_id_fkey(display_name, avatar_url, bio)
+      `)
       .eq('friend_id', user.id);
 
-    setFriendsCount(friendsCount || 0);
-    setFollowersCount(followersCount || 0);
+    setFollowing(followingData || []);
+    setFollowers(followersData || []);
+    setFriendsCount(followingData?.length || 0);
+    setFollowersCount(followersData?.length || 0);
     setLoading(false);
   };
 
@@ -226,14 +248,39 @@ export default function Profile() {
           </TabsContent>
           
           <TabsContent value="following" className="mt-6">
-            <Card>
-              <CardContent className="p-6">
-                <div className="text-center text-muted-foreground">
-                  <Users className="h-12 w-12 mx-auto mb-4" />
-                  <p>Following feature coming soon</p>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="space-y-4">
+              {following.length === 0 ? (
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="text-center text-muted-foreground">
+                      <Users className="h-12 w-12 mx-auto mb-4" />
+                      <p>Not following anyone yet</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                following.map(f => (
+                  <Card key={f.id}>
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-4">
+                        <Avatar className="h-12 w-12">
+                          <AvatarImage src={f.profiles?.avatar_url || ""} alt={f.profiles?.display_name || ""} />
+                          <AvatarFallback className="bg-gradient-to-br from-primary to-secondary text-white">
+                            <User className="h-6 w-6" />
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1">
+                          <h3 className="font-semibold">{f.profiles?.display_name || 'Anonymous'}</h3>
+                          {f.profiles?.bio && (
+                            <p className="text-sm text-muted-foreground line-clamp-1">{f.profiles.bio}</p>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </div>
           </TabsContent>
           
           <TabsContent value="activity" className="mt-6">

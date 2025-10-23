@@ -4,6 +4,8 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Upload, Link, Image } from 'lucide-react';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
 interface ImageUploadProps {
   open: boolean;
@@ -13,6 +15,7 @@ interface ImageUploadProps {
 }
 
 export const ImageUpload = ({ open, onClose, onImageSelect, title = "Upload Image" }: ImageUploadProps) => {
+  const { user } = useAuth();
   const [imageUrl, setImageUrl] = useState('');
   const [uploading, setUploading] = useState(false);
 
@@ -36,7 +39,7 @@ export const ImageUpload = ({ open, onClose, onImageSelect, title = "Upload Imag
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file) return;
+    if (!file || !user) return;
 
     // Check file type
     if (!file.type.startsWith('image/')) {
@@ -53,12 +56,32 @@ export const ImageUpload = ({ open, onClose, onImageSelect, title = "Upload Imag
     setUploading(true);
     
     try {
-      // Create a local URL for the image (in a real app, you'd upload to a service)
-      const localUrl = URL.createObjectURL(file);
-      onImageSelect(localUrl);
+      // Create unique filename with user ID folder
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/avatar-${Date.now()}.${fileExt}`;
+      
+      // Upload to Supabase Storage
+      const { data, error } = await supabase.storage
+        .from('avatars')
+        .upload(fileName, file, {
+          cacheControl: '3600',
+          upsert: true
+        });
+
+      if (error) {
+        throw error;
+      }
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(fileName);
+
+      onImageSelect(publicUrl);
       onClose();
       toast.success('Image uploaded successfully!');
     } catch (error) {
+      console.error('Upload error:', error);
       toast.error('Failed to upload image');
     } finally {
       setUploading(false);
