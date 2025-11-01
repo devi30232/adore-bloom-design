@@ -57,30 +57,39 @@ export const FriendRequests = () => {
     if (!user) return;
 
     setLoading(true);
-    const { data, error } = await supabase
+    // Fetch pending requests without FK joins (no DB FK defined). We'll enrich with profiles manually.
+    const { data: reqs, error } = await supabase
       .from('friend_requests')
-      .select(`
-        id,
-        requester_id,
-        requested_id,
-        status,
-        created_at,
-        requester:profiles!friend_requests_requester_id_fkey(
-          user_id,
-          display_name,
-          avatar_url,
-          bio
-        )
-      `)
+      .select('id, requester_id, requested_id, status, created_at')
       .eq('requested_id', user.id)
       .eq('status', 'pending')
       .order('created_at', { ascending: false });
 
     if (error) {
       console.error('Error fetching friend requests:', error);
-    } else if (data) {
-      setRequests(data as any);
+      setLoading(false);
+      return;
     }
+
+    const requesterIds = Array.from(new Set((reqs || []).map(r => r.requester_id)));
+    let profileMap: Record<string, { user_id: string; display_name: string; avatar_url: string; bio: string } | null> = {};
+    if (requesterIds.length > 0) {
+      const { data: profilesData } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_url, bio')
+        .in('user_id', requesterIds);
+      profileMap = (profilesData || []).reduce((acc, p) => {
+        acc[p.user_id] = p as any;
+        return acc;
+      }, {} as Record<string, any>);
+    }
+
+    const withProfiles = (reqs || []).map(r => ({
+      ...r,
+      requester: profileMap[r.requester_id] || null,
+    })) as any;
+
+    setRequests(withProfiles);
     setLoading(false);
   };
 

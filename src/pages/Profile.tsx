@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { User, Settings, Users, Heart, Calendar } from 'lucide-react';
 import { ProfileModal } from '@/components/ProfileModal';
+import { FeedbackModal } from '@/components/FeedbackModal';
 import { useNavigate } from 'react-router-dom';
 
 interface Profile {
@@ -53,6 +54,7 @@ export default function Profile() {
   const [followers, setFollowers] = useState<Following[]>([]);
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [selectedFeedbackPost, setSelectedFeedbackPost] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -95,33 +97,60 @@ export default function Profile() {
   const fetchStats = async () => {
     if (!user) return;
 
-    // Fetch following with profiles
-    const { data: followingData } = await supabase
+    // Following (who I follow)
+    const { data: followingRows } = await supabase
       .from('friendships')
-      .select(`
-        id,
-        friend_id,
-        profiles!friendships_friend_id_fkey(display_name, avatar_url, bio)
-      `)
+      .select('id, friend_id')
       .eq('user_id', user.id);
 
-    // Fetch followers with profiles
-    const { data: followersData } = await supabase
+    const followingIds = (followingRows || []).map(f => f.friend_id);
+    let followingProfilesMap: Record<string, { display_name: string | null; avatar_url: string | null; bio: string | null }> = {};
+    if (followingIds.length > 0) {
+      const { data: followingProfiles } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_url, bio')
+        .in('user_id', followingIds);
+      followingProfilesMap = (followingProfiles || []).reduce((acc, p) => {
+        acc[p.user_id] = { display_name: p.display_name, avatar_url: p.avatar_url, bio: p.bio };
+        return acc;
+      }, {} as Record<string, any>);
+    }
+    const followingCombined = (followingRows || []).map((f: any) => ({
+      id: f.id,
+      friend_id: f.friend_id,
+      profiles: followingProfilesMap[f.friend_id] || null,
+    })) as any;
+
+    // Followers (who follows me)
+    const { data: followersRows } = await supabase
       .from('friendships')
-      .select(`
-        id,
-        friend_id:user_id,
-        profiles!friendships_user_id_fkey(display_name, avatar_url, bio)
-      `)
+      .select('id, user_id')
       .eq('friend_id', user.id);
 
-    setFollowing(followingData || []);
-    setFollowers(followersData || []);
-    setFriendsCount(followingData?.length || 0);
-    setFollowersCount(followersData?.length || 0);
+    const followerIds = (followersRows || []).map(fr => fr.user_id);
+    let followersProfilesMap: Record<string, { display_name: string | null; avatar_url: string | null; bio: string | null }> = {};
+    if (followerIds.length > 0) {
+      const { data: followersProfiles } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_url, bio')
+        .in('user_id', followerIds);
+      followersProfilesMap = (followersProfiles || []).reduce((acc, p) => {
+        acc[p.user_id] = { display_name: p.display_name, avatar_url: p.avatar_url, bio: p.bio };
+        return acc;
+      }, {} as Record<string, any>);
+    }
+    const followersCombined = (followersRows || []).map((fr: any) => ({
+      id: fr.id,
+      friend_id: fr.user_id,
+      profiles: followersProfilesMap[fr.user_id] || null,
+    })) as any;
+
+    setFollowing(followingCombined);
+    setFollowers(followersCombined);
+    setFriendsCount(followingCombined.length);
+    setFollowersCount(followersCombined.length);
     setLoading(false);
   };
-
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
@@ -201,7 +230,7 @@ export default function Profile() {
 
         {/* Content Tabs */}
         <Tabs defaultValue="posts" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="posts" className="flex items-center gap-2">
               <Heart className="h-4 w-4" />
               Posts
@@ -209,6 +238,10 @@ export default function Profile() {
             <TabsTrigger value="following" className="flex items-center gap-2">
               <Users className="h-4 w-4" />
               Following
+            </TabsTrigger>
+            <TabsTrigger value="followers" className="flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              Followers
             </TabsTrigger>
             <TabsTrigger value="activity" className="flex items-center gap-2">
               <Calendar className="h-4 w-4" />
@@ -225,7 +258,7 @@ export default function Profile() {
                 </div>
               ) : (
                 posts.map(post => (
-                  <Card key={post.id} className="cursor-pointer hover:shadow-md transition-shadow">
+                  <Card key={post.id} onClick={() => setSelectedFeedbackPost(post.id)} className="cursor-pointer hover:shadow-md transition-shadow">
                     <CardContent className="p-4">
                       <div className="flex items-center gap-2 mb-2">
                         <span className="text-2xl">{post.emoji}</span>
@@ -283,6 +316,42 @@ export default function Profile() {
             </div>
           </TabsContent>
           
+          <TabsContent value="followers" className="mt-6">
+            <div className="space-y-4">
+              {followers.length === 0 ? (
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="text-center text-muted-foreground">
+                      <Users className="h-12 w-12 mx-auto mb-4" />
+                      <p>No followers yet</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                followers.map(f => (
+                  <Card key={f.id}>
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-4">
+                        <Avatar className="h-12 w-12">
+                          <AvatarImage src={f.profiles?.avatar_url || ""} alt={f.profiles?.display_name || ""} />
+                          <AvatarFallback className="bg-gradient-to-br from-primary to-secondary text-white">
+                            <User className="h-6 w-6" />
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1">
+                          <h3 className="font-semibold">{f.profiles?.display_name || 'Anonymous'}</h3>
+                          {f.profiles?.bio && (
+                            <p className="text-sm text-muted-foreground line-clamp-1">{f.profiles.bio}</p>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </div>
+          </TabsContent>
+          
           <TabsContent value="activity" className="mt-6">
             <Card>
               <CardContent className="p-6">
@@ -302,6 +371,11 @@ export default function Profile() {
           setShowEditProfile(false);
           fetchProfile(); // Refresh profile data
         }} 
+      />
+      <FeedbackModal
+        postId={selectedFeedbackPost}
+        open={!!selectedFeedbackPost}
+        onClose={() => setSelectedFeedbackPost(null)}
       />
     </div>
   );
