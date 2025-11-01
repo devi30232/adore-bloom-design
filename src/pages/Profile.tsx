@@ -10,7 +10,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { User, Settings, Users, Heart, Calendar } from 'lucide-react';
 import { ProfileModal } from '@/components/ProfileModal';
 import { FeedbackModal } from '@/components/FeedbackModal';
+import { DeemModal } from '@/components/DeemModal';
 import { useNavigate } from 'react-router-dom';
+import { Eye } from 'lucide-react';
 
 interface Profile {
   display_name: string;
@@ -55,6 +57,7 @@ export default function Profile() {
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedFeedbackPost, setSelectedFeedbackPost] = useState<string | null>(null);
+  const [selectedDeemPost, setSelectedDeemPost] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -258,7 +261,7 @@ export default function Profile() {
                 </div>
               ) : (
                 posts.map(post => (
-                  <Card key={post.id} onClick={() => setSelectedFeedbackPost(post.id)} className="cursor-pointer hover:shadow-md transition-shadow">
+                  <Card key={post.id} className="hover:shadow-md transition-shadow group">
                     <CardContent className="p-4">
                       <div className="flex items-center gap-2 mb-2">
                         <span className="text-2xl">{post.emoji}</span>
@@ -269,10 +272,21 @@ export default function Profile() {
                           Mood
                         </Badge>
                       </div>
-                      <p className="text-sm mb-2 line-clamp-3">{post.content}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {formatDate(post.created_at)}
-                      </p>
+                      <p className="text-sm mb-3 line-clamp-3">{post.content}</p>
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs text-muted-foreground">
+                          {formatDate(post.created_at)}
+                        </p>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedFeedbackPost(post.id)}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity text-xs"
+                        >
+                          <Eye className="h-3 w-3 mr-1" />
+                          View Deems
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
                 ))
@@ -376,6 +390,11 @@ export default function Profile() {
         postId={selectedFeedbackPost}
         open={!!selectedFeedbackPost}
         onClose={() => setSelectedFeedbackPost(null)}
+      />
+      <DeemModal
+        postId={selectedDeemPost}
+        open={!!selectedDeemPost}
+        onClose={() => setSelectedDeemPost(null)}
       />
     </div>
   );
