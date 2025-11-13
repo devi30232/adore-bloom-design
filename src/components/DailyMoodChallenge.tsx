@@ -1,31 +1,27 @@
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Sparkles, CheckCircle } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
-import { toast } from 'sonner';
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Sparkles, CheckCircle } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
-interface Challenge {
-  id: string;
-  prompt: string;
-  type: 'color' | 'animal' | 'song' | 'weather' | 'food';
-}
+const API_URL = import.meta.env.VITE_API_URL; // ✅ From your .env
 
-const challenges: Challenge[] = [
-  { id: '1', prompt: 'Describe your day in one color', type: 'color' },
-  { id: '2', prompt: 'What animal represents your mood today?', type: 'animal' },
-  { id: '3', prompt: 'If your mood was weather, what would it be?', type: 'weather' },
-  { id: '4', prompt: 'What song matches your current vibe?', type: 'song' },
-  { id: '5', prompt: 'What food describes your energy today?', type: 'food' }
+// Define mood challenges
+const challenges = [
+  { id: "1", prompt: "Describe your day in one color", type: "color" },
+  { id: "2", prompt: "What animal represents your mood today?", type: "animal" },
+  { id: "3", prompt: "If your mood was weather, what would it be?", type: "weather" },
+  { id: "4", prompt: "What song matches your current vibe?", type: "song" },
+  { id: "5", prompt: "What food describes your energy today?", type: "food" },
 ];
 
 export const DailyMoodChallenge = () => {
   const { user } = useAuth();
-  const [todayChallenge, setTodayChallenge] = useState<Challenge | null>(null);
-  const [response, setResponse] = useState('');
+  const [todayChallenge, setTodayChallenge] = useState(null);
+  const [response, setResponse] = useState("");
   const [hasCompleted, setHasCompleted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -36,99 +32,103 @@ export const DailyMoodChallenge = () => {
     }
   }, [user]);
 
+  // ✅ Select today’s challenge
   const initializeDailyChallenge = () => {
     const today = new Date().toDateString();
     const savedChallenge = localStorage.getItem(`challenge-${today}`);
-    
+
     if (savedChallenge) {
       setTodayChallenge(JSON.parse(savedChallenge));
     } else {
-      const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / (1000 * 60 * 60 * 24));
+      const dayOfYear = Math.floor(
+        (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) /
+          (1000 * 60 * 60 * 24)
+      );
       const challengeIndex = dayOfYear % challenges.length;
       const challenge = challenges[challengeIndex];
-      
       setTodayChallenge(challenge);
       localStorage.setItem(`challenge-${today}`, JSON.stringify(challenge));
     }
   };
 
+  // ✅ Check if today’s challenge already completed (via backend)
   const checkIfCompleted = async () => {
     if (!user) return;
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1);
-
-    const { data, error } = await supabase
-      .from('mood_posts')
-      .select('id')
-      .eq('user_id', user.id)
-      .gte('created_at', today.toISOString())
-      .lt('created_at', tomorrow.toISOString())
-      .limit(1);
-
-    if (data && data.length > 0) {
-      setHasCompleted(true);
+    try {
+      const res = await fetch(`${API_URL}/mood/check/${user.id}`);
+      const data = await res.json();
+      if (res.ok && data.completed) {
+        setHasCompleted(true);
+      }
+    } catch (err) {
+      console.error("Error checking challenge:", err);
     }
   };
 
+  // ✅ Submit challenge to backend
   const submitChallenge = async () => {
     if (!user || !todayChallenge || !response.trim()) return;
-
     setIsSubmitting(true);
 
-    // Find a matching emoji based on the challenge type
-    const getEmojiForChallenge = (type: string, response: string): string => {
-      const lowerResponse = response.toLowerCase();
-      
+    const getEmojiForChallenge = (type, response) => {
+      const lower = response.toLowerCase();
       switch (type) {
-        case 'color':
-          if (lowerResponse.includes('red') || lowerResponse.includes('pink')) return '💖';
-          if (lowerResponse.includes('blue')) return '💙';
-          if (lowerResponse.includes('green')) return '💚';
-          if (lowerResponse.includes('yellow')) return '💛';
-          return '🎨';
-        case 'animal':
-          if (lowerResponse.includes('cat')) return '🐱';
-          if (lowerResponse.includes('dog')) return '🐶';
-          if (lowerResponse.includes('bird')) return '🐦';
-          if (lowerResponse.includes('butterfly')) return '🦋';
-          return '🐾';
-        case 'weather':
-          if (lowerResponse.includes('sunny') || lowerResponse.includes('bright')) return '☀️';
-          if (lowerResponse.includes('rain')) return '🌧️';
-          if (lowerResponse.includes('cloud')) return '☁️';
-          if (lowerResponse.includes('storm')) return '⛈️';
-          return '🌈';
-        case 'song':
-          return '🎵';
-        case 'food':
-          return '🍽️';
+        case "color":
+          if (lower.includes("red") || lower.includes("pink")) return "💖";
+          if (lower.includes("blue")) return "💙";
+          if (lower.includes("green")) return "💚";
+          if (lower.includes("yellow")) return "💛";
+          return "🎨";
+        case "animal":
+          if (lower.includes("cat")) return "🐱";
+          if (lower.includes("dog")) return "🐶";
+          if (lower.includes("bird")) return "🐦";
+          if (lower.includes("butterfly")) return "🦋";
+          return "🐾";
+        case "weather":
+          if (lower.includes("sunny") || lower.includes("bright")) return "☀️";
+          if (lower.includes("rain")) return "🌧️";
+          if (lower.includes("cloud")) return "☁️";
+          if (lower.includes("storm")) return "⛈️";
+          return "🌈";
+        case "song":
+          return "🎵";
+        case "food":
+          return "🍽️";
         default:
-          return '✨';
+          return "✨";
       }
     };
 
     const emoji = getEmojiForChallenge(todayChallenge.type, response);
-    const moodColor = '#ff69b4'; // Default pink color
+    const moodColor = "#ff69b4"; // Default color
 
-    const { error } = await supabase
-      .from('mood_posts')
-      .insert({
-        user_id: user.id,
-        content: response.trim(),
-        emoji,
-        mood_color: moodColor,
-        is_private: false
+    try {
+      const res = await fetch(`${API_URL}/mood/post`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.id,
+          content: response.trim(),
+          emoji,
+          mood_color: moodColor,
+          challenge_type: todayChallenge.type,
+        }),
       });
 
-    if (error) {
-      toast.error('Failed to submit challenge');
-    } else {
-      toast.success('Challenge completed! 🎉');
-      setHasCompleted(true);
-      setResponse('');
+      const data = await res.json();
+
+      if (res.ok) {
+        toast.success("Challenge completed! 🎉");
+        setHasCompleted(true);
+        setResponse("");
+      } else {
+        toast.error(data.message || "Failed to submit challenge");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Server error while submitting challenge");
     }
 
     setIsSubmitting(false);
@@ -163,20 +163,20 @@ export const DailyMoodChallenge = () => {
               </Badge>
               <p className="font-medium text-lg">{todayChallenge.prompt}</p>
             </div>
-            
+
             <Textarea
               placeholder="Share your response..."
               value={response}
               onChange={(e) => setResponse(e.target.value)}
               className="min-h-[80px]"
             />
-            
-            <Button 
+
+            <Button
               onClick={submitChallenge}
               disabled={!response.trim() || isSubmitting}
               className="w-full"
             >
-              {isSubmitting ? 'Submitting...' : 'Complete Challenge'}
+              {isSubmitting ? "Submitting..." : "Complete Challenge"}
             </Button>
           </>
         )}

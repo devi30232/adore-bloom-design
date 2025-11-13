@@ -1,12 +1,11 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Heart, MessageCircle, Users, Zap } from 'lucide-react';
-import { toast } from 'sonner';
+import { useState, useEffect } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Heart, MessageCircle, Users, Zap } from "lucide-react";
+import { toast } from "sonner";
 
 interface MatchedUser {
   id: string;
@@ -16,141 +15,55 @@ interface MatchedUser {
   current_mood: string;
   emoji: string;
   mood_color: string;
-  similarity_type: 'similar' | 'opposite';
+  similarity_type: "similar" | "opposite";
 }
 
 export const MoodMatching = () => {
   const { user } = useAuth();
   const [matches, setMatches] = useState<MatchedUser[]>([]);
   const [loading, setLoading] = useState(false);
-  const [userMood, setUserMood] = useState<string>('');
+  const [userMood, setUserMood] = useState<string>("");
 
   useEffect(() => {
-    if (user) {
-      getUserCurrentMood();
-    }
+    if (user) getUserCurrentMood();
   }, [user]);
 
+  // Fetch user's current mood
   const getUserCurrentMood = async () => {
     if (!user) return;
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const { data } = await supabase
-      .from('mood_posts')
-      .select('emoji, mood_color')
-      .eq('user_id', user.id)
-      .gte('created_at', today.toISOString())
-      .order('created_at', { ascending: false })
-      .limit(1);
-
-    if (data && data.length > 0) {
-      setUserMood(data[0].emoji);
-      findMatches(data[0].emoji);
+    try {
+      const res = await fetch(`http://localhost:5000/api/mood/latest/${user.id}`);
+      const data = await res.json();
+      if (data && data.emoji) {
+        setUserMood(data.emoji);
+        findMatches(data.emoji);
+      }
+    } catch (err) {
+      console.error("Error fetching current mood:", err);
     }
   };
 
+  // Fetch matches from backend
   const findMatches = async (currentMoodEmoji: string) => {
     if (!user) return;
 
     setLoading(true);
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    // Get other users' recent moods
-    const { data: recentMoods } = await supabase
-      .from('mood_posts')
-      .select(`
-        user_id,
-        emoji,
-        mood_color,
-        profiles (
-          display_name,
-          avatar_url
-        )
-      `)
-      .neq('user_id', user.id)
-      .gte('created_at', today.toISOString())
-      .order('created_at', { ascending: false });
-
-    if (!recentMoods) {
+    try {
+      const res = await fetch(
+        `http://localhost:5000/api/mood/matches/${user.id}?emoji=${encodeURIComponent(currentMoodEmoji)}`
+      );
+      const data = await res.json();
+      setMatches(data.matches || []);
+    } catch (err) {
+      console.error("Error finding matches:", err);
+    } finally {
       setLoading(false);
-      return;
     }
-
-    // Group by user and get their latest mood
-    const userMoods = recentMoods.reduce((acc: any, mood: any) => {
-      if (!acc[mood.user_id]) {
-        acc[mood.user_id] = mood;
-      }
-      return acc;
-    }, {});
-
-    // Define mood categories for matching
-    const moodCategories = {
-      happy: ['😊', '😍', '🥰', '😘', '🥳', '😎', '🤗', '🤩'],
-      sad: ['😢', '😔', '😭', '😰'],
-      neutral: ['😐', '🙂', '😴', '🤔'],
-      excited: ['🔥', '⭐', '✨', '💫', '🌟'],
-      love: ['❤️', '💖', '💕', '💘']
-    };
-
-    const getCurrentCategory = (emoji: string) => {
-      for (const [category, emojis] of Object.entries(moodCategories)) {
-        if (emojis.includes(emoji)) return category;
-      }
-      return 'neutral';
-    };
-
-    const userCategory = getCurrentCategory(currentMoodEmoji);
-    const similarMatches: MatchedUser[] = [];
-    const oppositeMatches: MatchedUser[] = [];
-
-    Object.values(userMoods).forEach((mood: any) => {
-      const otherCategory = getCurrentCategory(mood.emoji);
-      
-      if (otherCategory === userCategory) {
-        similarMatches.push({
-          id: mood.user_id,
-          user_id: mood.user_id,
-          display_name: mood.profiles?.display_name || 'Anonymous',
-          avatar_url: mood.profiles?.avatar_url || '',
-          current_mood: otherCategory,
-          emoji: mood.emoji,
-          mood_color: mood.mood_color,
-          similarity_type: 'similar'
-        });
-      } else if (
-        (userCategory === 'happy' && otherCategory === 'sad') ||
-        (userCategory === 'sad' && otherCategory === 'happy') ||
-        (userCategory === 'excited' && otherCategory === 'neutral')
-      ) {
-        oppositeMatches.push({
-          id: mood.user_id,
-          user_id: mood.user_id,
-          display_name: mood.profiles?.display_name || 'Anonymous',
-          avatar_url: mood.profiles?.avatar_url || '',
-          current_mood: otherCategory,
-          emoji: mood.emoji,
-          mood_color: mood.mood_color,
-          similarity_type: 'opposite'
-        });
-      }
-    });
-
-    // Combine and shuffle
-    const allMatches = [...similarMatches.slice(0, 3), ...oppositeMatches.slice(0, 2)];
-    setMatches(allMatches.sort(() => Math.random() - 0.5));
-    setLoading(false);
   };
 
   const sendSupportMessage = async (targetUserId: string) => {
     if (!user) return;
-
-    // For now, just show success (would normally save to database)
-    toast.success('Support message sent! 💝');
+    toast.success("Support message sent! 💝");
   };
 
   if (!userMood) {
@@ -200,18 +113,18 @@ export const MoodMatching = () => {
                   <Avatar className="h-8 w-8">
                     <AvatarImage src={match.avatar_url} />
                     <AvatarFallback className="text-xs">
-                      {match.display_name[0]?.toUpperCase() || '?'}
+                      {match.display_name[0]?.toUpperCase() || "?"}
                     </AvatarFallback>
                   </Avatar>
                   <div>
                     <div className="font-medium text-sm">{match.display_name}</div>
                     <div className="flex items-center gap-1">
                       <span className="text-sm">{match.emoji}</span>
-                      <Badge 
-                        variant={match.similarity_type === 'similar' ? 'default' : 'secondary'}
+                      <Badge
+                        variant={match.similarity_type === "similar" ? "default" : "secondary"}
                         className="text-xs"
                       >
-                        {match.similarity_type === 'similar' ? 'Similar' : 'Opposite'} mood
+                        {match.similarity_type === "similar" ? "Similar" : "Opposite"} mood
                       </Badge>
                     </div>
                   </div>

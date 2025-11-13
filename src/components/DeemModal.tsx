@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { MessageCircle, Heart } from 'lucide-react';
 import { toast } from 'sonner';
+
+// ✅ Access backend API URL from .env
+const API_URL = import.meta.env.VITE_API_URL;
 
 interface DeemModalProps {
   postId: string | null;
@@ -20,23 +22,29 @@ export const DeemModal = ({ postId, open, onClose }: DeemModalProps) => {
     if (!postId || !feedback.trim()) return;
 
     setSending(true);
-    
-    const { error } = await supabase
-      .from('anonymous_feedback')
-      .insert({
-        mood_post_id: postId,
-        feedback_text: feedback.trim()
+
+    try {
+      // ✅ Sending feedback to your backend API instead of Supabase
+      const response = await fetch(`${API_URL}/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mood_post_id: postId,
+          feedback_text: feedback.trim(),
+        }),
       });
 
-    if (error) {
-      toast.error('Failed to send feedback');
-    } else {
+      if (!response.ok) throw new Error('Failed to send feedback');
+
       toast.success('Your anonymous feedback was sent! 💌');
       setFeedback('');
       onClose();
+    } catch (error) {
+      console.error('Error submitting feedback:', error);
+      toast.error('Failed to send feedback');
+    } finally {
+      setSending(false);
     }
-    
-    setSending(false);
   };
 
   return (
@@ -53,7 +61,9 @@ export const DeemModal = ({ postId, open, onClose }: DeemModalProps) => {
           <div className="bg-purple-50/50 p-4 rounded-lg border border-purple-200/50">
             <div className="flex items-center gap-2 mb-2">
               <Heart className="h-4 w-4 text-purple-600" />
-              <span className="text-sm font-medium text-purple-800">Anonymous Feedback</span>
+              <span className="text-sm font-medium text-purple-800">
+                Anonymous Feedback
+              </span>
             </div>
             <p className="text-xs text-purple-700">
               Your identity will remain completely anonymous. Share your honest thoughts, support, or advice.
@@ -77,8 +87,8 @@ export const DeemModal = ({ postId, open, onClose }: DeemModalProps) => {
             <Button onClick={onClose} variant="outline" className="flex-1">
               Cancel
             </Button>
-            <Button 
-              onClick={handleSubmit} 
+            <Button
+              onClick={handleSubmit}
               disabled={!feedback.trim() || sending}
               className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
             >

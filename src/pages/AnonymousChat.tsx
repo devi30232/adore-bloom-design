@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,17 +8,13 @@ import { Input } from '@/components/ui/input';
 import { MessageCircle, Users, Send, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 
+// --- Define data structures ---
 interface ChatMessage {
   id: string;
   content: string;
   emoji: string;
   created_at: string;
   anonymous_id: string;
-}
-
-interface OnlineUser {
-  user_id: string;
-  online_at: string;
 }
 
 export default function AnonymousChat() {
@@ -31,92 +26,30 @@ export default function AnonymousChat() {
   const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
   const [anonymousId] = useState(() => `anon_${Math.random().toString(36).substr(2, 9)}`);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const channelRef = useRef<any>(null);
 
+  // Redirect if not logged in
   useEffect(() => {
     if (!loading && !user) {
       navigate('/login');
     }
   }, [user, loading, navigate]);
 
+  // Load messages when component mounts
   useEffect(() => {
     if (!user) return;
-
-    // Set up presence channel
-    const presenceChannel = supabase.channel('anonymous-chat-presence');
-    channelRef.current = presenceChannel;
-
-    presenceChannel
-      .on('presence', { event: 'sync' }, () => {
-        const state = presenceChannel.presenceState();
-        setOnlineUsers(Object.keys(state));
-      })
-      .on('presence', { event: 'join' }, ({ key, newPresences }) => {
-        console.log('User joined:', key);
-      })
-      .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
-        console.log('User left:', key);
-      })
-      .subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          await presenceChannel.track({
-            user_id: anonymousId,
-            online_at: new Date().toISOString(),
-          });
-        }
-      });
-
-    // Set up realtime subscription for messages
-    const messageChannel = supabase
-      .channel('anonymous-chat-messages')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'anonymous_mood_posts',
-          filter: 'room_name=eq.Live Chat'
-        },
-        (payload) => {
-          const newMsg = payload.new as any;
-          setMessages(prev => [...prev, {
-            id: newMsg.id,
-            content: newMsg.content,
-            emoji: newMsg.emoji,
-            created_at: newMsg.created_at,
-            anonymous_id: newMsg.mood_color // Using mood_color to store anonymous_id
-          }]);
-          scrollToBottom();
-        }
-      )
-      .subscribe();
-
-    // Fetch initial messages
     fetchMessages();
+  }, [user]);
 
-    return () => {
-      supabase.removeChannel(presenceChannel);
-      supabase.removeChannel(messageChannel);
-    };
-  }, [user, anonymousId]);
-
+  // --- Fetch messages from backend API ---
   const fetchMessages = async () => {
-    const { data, error } = await supabase
-      .from('anonymous_mood_posts')
-      .select('*')
-      .eq('room_name', 'Live Chat')
-      .order('created_at', { ascending: true })
-      .limit(50);
-
-    if (data) {
-      setMessages(data.map(msg => ({
-        id: msg.id,
-        content: msg.content,
-        emoji: msg.emoji,
-        created_at: msg.created_at,
-        anonymous_id: msg.mood_color
-      })));
-      setTimeout(scrollToBottom, 100);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/messages`);
+      const data = await response.json();
+      setMessages(data);
+      scrollToBottom();
+    } catch (error) {
+      console.error('Error fetching messages:', error);
+      toast.error('Failed to load messages');
     }
   };
 
@@ -124,22 +57,32 @@ export default function AnonymousChat() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // --- Send a new message through API ---
   const sendMessage = async () => {
     if (!newMessage.trim() || !user) return;
 
-    const { error } = await supabase
-      .from('anonymous_mood_posts')
-      .insert({
-        content: newMessage,
-        emoji: selectedEmoji,
-        mood_color: anonymousId,
-        room_name: 'Live Chat'
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/messages`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          content: newMessage,
+          emoji: selectedEmoji,
+          anonymous_id: anonymousId,
+        }),
       });
 
-    if (error) {
-      toast.error('Failed to send message');
-    } else {
+      if (!response.ok) throw new Error('Failed to send message');
+
+      const savedMessage = await response.json();
+      setMessages((prev) => [...prev, savedMessage]);
       setNewMessage('');
+      scrollToBottom();
+    } catch (error) {
+      toast.error('Failed to send message');
+      console.error(error);
     }
   };
 
@@ -158,11 +101,11 @@ export default function AnonymousChat() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
+
       <main className="container mx-auto px-4 pt-24 pb-8">
         <div className="max-w-4xl mx-auto">
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             onClick={() => navigate('/dashboard')}
             className="mb-4"
           >
@@ -183,6 +126,7 @@ export default function AnonymousChat() {
                 </div>
               </CardTitle>
             </CardHeader>
+
             <CardContent>
               {/* Messages area */}
               <div className="bg-white dark:bg-gray-900 rounded-lg p-4 h-[500px] overflow-y-auto mb-4 space-y-3">
@@ -208,11 +152,13 @@ export default function AnonymousChat() {
                           <span className="text-xl">{msg.emoji}</span>
                           <div className="flex-1">
                             <p className="text-sm">{msg.content}</p>
-                            <div className={`text-xs mt-1 ${
-                              msg.anonymous_id === anonymousId 
-                                ? 'text-white/70' 
-                                : 'text-muted-foreground'
-                            }`}>
+                            <div
+                              className={`text-xs mt-1 ${
+                                msg.anonymous_id === anonymousId
+                                  ? 'text-white/70'
+                                  : 'text-muted-foreground'
+                              }`}
+                            >
                               {new Date(msg.created_at).toLocaleTimeString()}
                             </div>
                           </div>
@@ -227,7 +173,7 @@ export default function AnonymousChat() {
               {/* Input area */}
               <div className="space-y-3">
                 <div className="flex gap-1 justify-center">
-                  {quickEmojis.map(emoji => (
+                  {quickEmojis.map((emoji) => (
                     <Button
                       key={emoji}
                       variant="ghost"
@@ -239,7 +185,7 @@ export default function AnonymousChat() {
                     </Button>
                   ))}
                 </div>
-                
+
                 <div className="flex gap-2">
                   <Input
                     placeholder="Type your anonymous message..."
@@ -248,7 +194,7 @@ export default function AnonymousChat() {
                     onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
                     className="flex-1"
                   />
-                  <Button 
+                  <Button
                     onClick={sendMessage}
                     disabled={!newMessage.trim()}
                     className="bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600"

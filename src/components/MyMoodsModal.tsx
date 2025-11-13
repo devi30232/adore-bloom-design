@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Card } from '@/components/ui/card';
@@ -15,13 +14,15 @@ interface MyMoodsModalProps {
 }
 
 interface MoodPost {
-  id: string;
+  id: number;
   content: string;
   emoji: string;
   mood_color: string;
   created_at: string;
   is_private: boolean;
 }
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 export const MyMoodsModal = ({ open, onClose }: MyMoodsModalProps) => {
   const { user } = useAuth();
@@ -34,45 +35,56 @@ export const MyMoodsModal = ({ open, onClose }: MyMoodsModalProps) => {
     }
   }, [open, user]);
 
+  // ✅ Fetch moods from your backend
   const fetchMyMoods = async () => {
     if (!user) return;
-
     setLoading(true);
-    const { data, error } = await supabase
-      .from('mood_posts')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
-
-    if (data) {
-      setMyMoods(data);
-    }
-    setLoading(false);
-  };
-
-  const deleteMood = async (moodId: string) => {
-    const { error } = await supabase
-      .from('mood_posts')
-      .delete()
-      .eq('id', moodId);
-
-    if (error) {
-      toast.error('Failed to delete mood');
-    } else {
-      toast.success('Mood deleted successfully');
-      setMyMoods(myMoods.filter(mood => mood.id !== moodId));
+    try {
+      const response = await fetch(`${API_URL}/mood/${user.id}`);
+      const data = await response.json();
+      if (data.success) {
+        setMyMoods(data.moods);
+      } else {
+        toast.error('Failed to fetch moods');
+      }
+    } catch (err) {
+      console.error('Error fetching moods:', err);
+      toast.error('Server error while fetching moods');
+    } finally {
+      setLoading(false);
     }
   };
 
+  // ✅ Delete mood from your backend
+  const deleteMood = async (moodId: number) => {
+    try {
+      const response = await fetch(`${API_URL}/mood/delete/${moodId}`, {
+        method: 'DELETE',
+      });
+      const data = await response.json();
+
+      if (data.success) {
+        toast.success('Mood deleted successfully');
+        setMyMoods(myMoods.filter((m) => m.id !== moodId));
+      } else {
+        toast.error('Failed to delete mood');
+      }
+    } catch (err) {
+      console.error('Error deleting mood:', err);
+      toast.error('Server error while deleting');
+    }
+  };
+
+  // Helper for relative time display
   const getTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
     const diff = now.getTime() - date.getTime();
-    
+
     const minutes = Math.floor(diff / (1000 * 60));
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    
+
     if (days > 0) return `${days}d ago`;
     if (hours > 0) return `${hours}h ago`;
     if (minutes > 0) return `${minutes}m ago`;
@@ -103,17 +115,17 @@ export const MyMoodsModal = ({ open, onClose }: MyMoodsModalProps) => {
           ) : (
             <div className="space-y-4">
               {myMoods.map((mood) => (
-                <Card 
-                  key={mood.id} 
+                <Card
+                  key={mood.id}
                   className="p-4 bg-white/50 border-white/30 hover:bg-white/60 transition-all duration-300"
-                  style={{ 
+                  style={{
                     background: `linear-gradient(135deg, ${mood.mood_color}20, white)`,
-                    borderLeft: `4px solid ${mood.mood_color}`
+                    borderLeft: `4px solid ${mood.mood_color}`,
                   }}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-start gap-3 flex-1">
-                      <div 
+                      <div
                         className="text-2xl p-2 rounded-full"
                         style={{ backgroundColor: `${mood.mood_color}20` }}
                       >
@@ -124,18 +136,18 @@ export const MyMoodsModal = ({ open, onClose }: MyMoodsModalProps) => {
                           {mood.content}
                         </p>
                         <div className="flex items-center gap-2 mt-2">
-                          <Badge 
-                            variant="secondary" 
+                          <Badge
+                            variant="secondary"
                             className="text-xs"
-                            style={{ 
+                            style={{
                               backgroundColor: `${mood.mood_color}30`,
-                              color: mood.mood_color
+                              color: mood.mood_color,
                             }}
                           >
                             {getTimeAgo(mood.created_at)}
                           </Badge>
-                          <Badge 
-                            variant="outline" 
+                          <Badge
+                            variant="outline"
                             className="text-xs flex items-center gap-1"
                           >
                             {mood.is_private ? (

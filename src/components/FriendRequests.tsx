@@ -1,17 +1,16 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { UserCheck, UserX, User, Inbox } from 'lucide-react';
-import { toast } from 'sonner';
+import { useState, useEffect } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserCheck, UserX, User, Inbox } from "lucide-react";
+import { toast } from "sonner";
 
 interface FriendRequest {
-  id: string;
+  id: number;
   requester_id: string;
   requested_id: string;
-  status: 'pending' | 'accepted' | 'declined';
+  status: "pending" | "accepted" | "declined";
   created_at: string;
   requester?: {
     user_id: string;
@@ -29,123 +28,86 @@ export const FriendRequests = () => {
   useEffect(() => {
     if (user) {
       fetchRequests();
-      
-      // Subscribe to real-time updates
-      const channel = supabase
-        .channel('friend_requests_changes')
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'friend_requests',
-            filter: `requested_id=eq.${user.id}`
-          },
-          () => {
-            fetchRequests();
-          }
-        )
-        .subscribe();
-
-      return () => {
-        supabase.removeChannel(channel);
-      };
     }
   }, [user]);
 
+  // ✅ Fetch all pending friend requests
   const fetchRequests = async () => {
     if (!user) return;
-
     setLoading(true);
-    // Fetch pending requests without FK joins (no DB FK defined). We'll enrich with profiles manually.
-    const { data: reqs, error } = await supabase
-      .from('friend_requests')
-      .select('id, requester_id, requested_id, status, created_at')
-      .eq('requested_id', user.id)
-      .eq('status', 'pending')
-      .order('created_at', { ascending: false });
 
-    if (error) {
-      console.error('Error fetching friend requests:', error);
+    try {
+      const res = await fetch(
+        `${import.meta.env.VITE_API_URL}/friends/requests/${user.id}`
+      );
+      const data = await res.json();
+      if (res.ok) {
+        setRequests(data);
+      } else {
+        console.error("Error fetching friend requests:", data.message);
+        toast.error("Failed to fetch friend requests");
+      }
+    } catch (err) {
+      console.error("Error fetching friend requests:", err);
+      toast.error("Network error while fetching requests");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    const requesterIds = Array.from(new Set((reqs || []).map(r => r.requester_id)));
-    let profileMap: Record<string, { user_id: string; display_name: string; avatar_url: string; bio: string } | null> = {};
-    if (requesterIds.length > 0) {
-      const { data: profilesData } = await supabase
-        .from('profiles')
-        .select('user_id, display_name, avatar_url, bio')
-        .in('user_id', requesterIds);
-      profileMap = (profilesData || []).reduce((acc, p) => {
-        acc[p.user_id] = p as any;
-        return acc;
-      }, {} as Record<string, any>);
-    }
-
-    const withProfiles = (reqs || []).map(r => ({
-      ...r,
-      requester: profileMap[r.requester_id] || null,
-    })) as any;
-
-    setRequests(withProfiles);
-    setLoading(false);
   };
 
-  const acceptRequest = async (requestId: string, requesterId: string) => {
+  // ✅ Accept friend request
+  const acceptRequest = async (requestId: number, requesterId: string) => {
     if (!user) return;
 
     try {
-      // Update request status
-      const { error: updateError } = await supabase
-        .from('friend_requests')
-        .update({ status: 'accepted' })
-        .eq('id', requestId);
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/friends/accept`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          requestId,
+          userId: user.id,
+          requesterId,
+        }),
+      });
 
-      if (updateError) throw updateError;
-
-      // Create friendship (bidirectional). Allow either side to insert; ignore duplicate errors
-      const { error: friendshipError } = await supabase
-        .from('friendships')
-        .insert([
-          { user_id: user.id, friend_id: requesterId },
-          { user_id: requesterId, friend_id: user.id }
-        ]);
-
-      if (friendshipError) {
-        const code = (friendshipError as any)?.code;
-        const msg = String((friendshipError as any)?.message || '').toLowerCase();
-        if (code !== '23505' && !msg.includes('duplicate')) {
-          throw friendshipError;
-        }
+      const data = await res.json();
+      if (res.ok) {
+        toast.success("Friend request accepted!");
+        fetchRequests();
+      } else {
+        console.error("Error:", data.message);
+        toast.error("Failed to accept friend request");
       }
-
-      toast.success('Friend request accepted!');
-      fetchRequests();
-    } catch (error) {
-      console.error('Error accepting friend request:', error);
-      toast.error('Failed to accept friend request');
+    } catch (err) {
+      console.error("Error accepting friend request:", err);
+      toast.error("Network error while accepting");
     }
   };
 
-  const declineRequest = async (requestId: string) => {
+  // ✅ Decline friend request
+  const declineRequest = async (requestId: number) => {
     try {
-      const { error } = await supabase
-        .from('friend_requests')
-        .update({ status: 'declined' })
-        .eq('id', requestId);
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/friends/decline`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId }),
+      });
 
-      if (error) throw error;
-
-      toast.success('Friend request declined');
-      fetchRequests();
-    } catch (error) {
-      console.error('Error declining friend request:', error);
-      toast.error('Failed to decline friend request');
+      const data = await res.json();
+      if (res.ok) {
+        toast.success("Friend request declined");
+        fetchRequests();
+      } else {
+        console.error("Error:", data.message);
+        toast.error("Failed to decline friend request");
+      }
+    } catch (err) {
+      console.error("Error declining friend request:", err);
+      toast.error("Network error while declining");
     }
   };
 
+  // ✅ Loading skeleton
   if (loading) {
     return (
       <Card>
@@ -166,10 +128,12 @@ export const FriendRequests = () => {
     );
   }
 
+  // ✅ Empty state
   if (requests.length === 0) {
     return null;
   }
 
+  // ✅ UI Display
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -183,14 +147,17 @@ export const FriendRequests = () => {
           <div key={request.id} className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <Avatar className="h-10 w-10">
-                <AvatarImage src={request.requester?.avatar_url} alt={request.requester?.display_name} />
+                <AvatarImage
+                  src={request.requester?.avatar_url}
+                  alt={request.requester?.display_name}
+                />
                 <AvatarFallback>
                   <User className="h-5 w-5" />
                 </AvatarFallback>
               </Avatar>
               <div>
                 <p className="font-medium text-sm">
-                  {request.requester?.display_name || 'Anonymous'}
+                  {request.requester?.display_name || "Anonymous"}
                 </p>
                 {request.requester?.bio && (
                   <p className="text-xs text-muted-foreground truncate max-w-[150px]">

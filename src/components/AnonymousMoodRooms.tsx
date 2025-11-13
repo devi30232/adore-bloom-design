@@ -1,87 +1,89 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Users, MessageCircle, Eye, EyeOff } from 'lucide-react';
-import { toast } from 'sonner';
+import { useState, useEffect } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Users, MessageCircle, EyeOff } from "lucide-react";
+import { toast } from "sonner";
 
-interface AnonymousPost {
-  id: string;
-  content: string;
-  emoji: string;
-  mood_color: string;
-  room_name: string;
-  created_at: string;
-}
+const API_URL = import.meta.env.VITE_API_URL; // ✅ from your .env file
 
 const moodRooms = [
-  { name: 'Anxiety Support', color: '#87CEEB', description: 'Safe space for anxious feelings' },
-  { name: 'Gratitude Circle', color: '#FFD700', description: 'Share what you\'re grateful for' },
-  { name: 'Midnight Thoughts', color: '#9932CC', description: 'Late night contemplations' },
-  { name: 'Heartbreak Healing', color: '#FF69B4', description: 'Processing difficult emotions' },
-  { name: 'Victory Vibes', color: '#32CD32', description: 'Celebrate your wins' },
-  { name: 'Creative Flow', color: '#FF4500', description: 'Artistic and inspired moods' }
+  { name: "Anxiety Support", color: "#87CEEB", description: "Safe space for anxious feelings" },
+  { name: "Gratitude Circle", color: "#FFD700", description: "Share what you're grateful for" },
+  { name: "Midnight Thoughts", color: "#9932CC", description: "Late night contemplations" },
+  { name: "Heartbreak Healing", color: "#FF69B4", description: "Processing difficult emotions" },
+  { name: "Victory Vibes", color: "#32CD32", description: "Celebrate your wins" },
+  { name: "Creative Flow", color: "#FF4500", description: "Artistic and inspired moods" },
 ];
 
 export const AnonymousMoodRooms = () => {
   const { user } = useAuth();
-  const [selectedRoom, setSelectedRoom] = useState<string>('');
-  const [roomPosts, setRoomPosts] = useState<AnonymousPost[]>([]);
-  const [newPost, setNewPost] = useState('');
-  const [selectedEmoji, setSelectedEmoji] = useState('😊');
+  const [selectedRoom, setSelectedRoom] = useState("");
+  const [roomPosts, setRoomPosts] = useState([]);
+  const [newPost, setNewPost] = useState("");
+  const [selectedEmoji, setSelectedEmoji] = useState("😊");
   const [loading, setLoading] = useState(false);
-  const sb = supabase as any;
 
   useEffect(() => {
-    if (selectedRoom) {
-      fetchRoomPosts();
-    }
+    if (selectedRoom) fetchRoomPosts();
   }, [selectedRoom]);
 
+  // ✅ Fetch posts from backend (MySQL)
   const fetchRoomPosts = async () => {
     if (!selectedRoom) return;
-
     setLoading(true);
-    const { data, error } = await sb
-      .from('anonymous_mood_posts')
-      .select('*')
-      .eq('room_name', selectedRoom)
-      .order('created_at', { ascending: false })
-      .limit(20);
 
-    if (data) {
-      setRoomPosts(data);
+    try {
+      const res = await fetch(`${API_URL}/moodroom/${encodeURIComponent(selectedRoom)}`);
+      const data = await res.json();
+
+      if (res.ok) setRoomPosts(data);
+      else toast.error(data.message || "Failed to fetch posts");
+    } catch (err) {
+      console.error(err);
+      toast.error("Server error while fetching posts");
     }
+
     setLoading(false);
   };
 
+  // ✅ Post new message to backend
   const postToRoom = async () => {
-    if (!user || !selectedRoom || !newPost.trim()) return;
+    if (!selectedRoom || !newPost.trim()) return;
 
-    const roomColor = moodRooms.find(room => room.name === selectedRoom)?.color || '#FFD700';
+    const roomColor = moodRooms.find((r) => r.name === selectedRoom)?.color || "#FFD700";
 
-    const { error } = await sb
-      .from('anonymous_mood_posts')
-      .insert({
-        content: newPost,
-        emoji: selectedEmoji,
-        mood_color: roomColor,
-        room_name: selectedRoom
+    try {
+      const res = await fetch(`${API_URL}/moodroom`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user?.id || null,
+          content: newPost,
+          emoji: selectedEmoji,
+          mood_color: roomColor,
+          room_name: selectedRoom,
+        }),
       });
 
-    if (error) {
-      toast.error('Failed to post to room');
-    } else {
-      toast.success('Posted anonymously to room!');
-      setNewPost('');
-      fetchRoomPosts();
+      const data = await res.json();
+
+      if (res.ok) {
+        toast.success("Posted anonymously!");
+        setNewPost("");
+        fetchRoomPosts();
+      } else {
+        toast.error(data.message || "Failed to post");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Server error while posting");
     }
   };
 
-  const quickEmojis = ['😊', '😢', '😰', '🙏', '❤️', '💪', '🌟', '🫂'];
+  const quickEmojis = ["😊", "😢", "😰", "🙏", "❤️", "💪", "🌟", "🫂"];
 
   return (
     <Card className="bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-950 dark:to-purple-950 border-indigo-200 dark:border-indigo-800">
@@ -91,6 +93,7 @@ export const AnonymousMoodRooms = () => {
           Anonymous Mood Rooms
         </CardTitle>
       </CardHeader>
+
       <CardContent className="space-y-4">
         {!selectedRoom ? (
           <div className="grid grid-cols-2 gap-3">
@@ -109,19 +112,20 @@ export const AnonymousMoodRooms = () => {
           </div>
         ) : (
           <div className="space-y-4">
+            {/* Header with room name */}
             <div className="flex items-center justify-between">
-              <Badge 
-                style={{ backgroundColor: moodRooms.find(r => r.name === selectedRoom)?.color }}
+              <Badge
+                style={{ backgroundColor: moodRooms.find((r) => r.name === selectedRoom)?.color }}
                 className="text-white"
               >
                 {selectedRoom}
               </Badge>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedRoom('')}>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedRoom("")}>
                 <EyeOff className="h-4 w-4" />
               </Button>
             </div>
 
-            {/* Post to room */}
+            {/* Post area */}
             <div className="space-y-2">
               <Textarea
                 placeholder="Share anonymously..."
@@ -131,12 +135,12 @@ export const AnonymousMoodRooms = () => {
               />
               <div className="flex items-center justify-between">
                 <div className="flex gap-1">
-                  {quickEmojis.map(emoji => (
+                  {quickEmojis.map((emoji) => (
                     <Button
                       key={emoji}
                       variant="ghost"
                       size="sm"
-                      className={`text-lg ${selectedEmoji === emoji ? 'bg-primary/20' : ''}`}
+                      className={`text-lg ${selectedEmoji === emoji ? "bg-primary/20" : ""}`}
                       onClick={() => setSelectedEmoji(emoji)}
                     >
                       {emoji}

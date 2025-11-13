@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,19 +6,13 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Users, UserPlus, User } from 'lucide-react';
 import { toast } from 'sonner';
 
+// Define TypeScript interfaces
 interface ProfileData {
-  id: string;
+  id: number;
   user_id: string;
   display_name: string;
-  avatar_url: string;
-  bio: string;
-}
-
-interface FriendRequest {
-  id: string;
-  requester_id: string;
-  requested_id: string;
-  status: 'pending' | 'accepted' | 'declined';
+  avatar_url?: string;
+  bio?: string;
 }
 
 export const FriendSuggestions = () => {
@@ -35,66 +28,70 @@ export const FriendSuggestions = () => {
     }
   }, [user]);
 
+  // ✅ Fetch friend suggestions from backend
   const fetchSuggestions = async () => {
     if (!user) return;
-
     setLoading(true);
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .neq('user_id', user.id)
-      .limit(5);
+    try {
+      const response = await fetch(`/api/friends/suggestions/${user.id}`);
+      const data = await response.json();
 
-    if (data) {
-      setSuggestions(data);
+      if (response.ok) {
+        setSuggestions(data.suggestions || []);
+      } else {
+        toast.error(data.message || 'Failed to load suggestions');
+      }
+    } catch (err) {
+      console.error('Error fetching suggestions:', err);
+      toast.error('Failed to fetch friend suggestions');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
+  // ✅ Fetch sent friend requests
   const fetchSentRequests = async () => {
     if (!user) return;
-
     try {
-      const { data } = await supabase
-        .from('friend_requests')
-        .select('requested_id')
-        .eq('requester_id', user.id)
-        .eq('status', 'pending');
+      const response = await fetch(`/api/friends/sent/${user.id}`);
+      const data = await response.json();
 
-      if (data) {
-        setSentRequests(data.map(req => req.requested_id));
+      if (response.ok) {
+        setSentRequests(data.sentRequests || []);
       }
-    } catch (error) {
-      console.error('Error fetching sent requests:', error);
+    } catch (err) {
+      console.error('Error fetching sent requests:', err);
     }
   };
 
+  // ✅ Send a friend request
   const sendFriendRequest = async (targetUserId: string) => {
     if (!user) return;
 
     try {
-      const { error } = await supabase
-        .from('friend_requests')
-        .insert({
+      const response = await fetch('/api/friends/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           requester_id: user.id,
-          requested_id: targetUserId,
-          status: 'pending'
-        });
+          requested_id: targetUserId
+        })
+      });
 
-      if (error) {
-        console.error('Error sending friend request:', error);
-        toast.error('Failed to send friend request');
-        return;
+      const data = await response.json();
+      if (response.ok) {
+        toast.success('Friend request sent!');
+        setSentRequests(prev => [...prev, targetUserId]);
+      } else {
+        toast.error(data.message || 'Failed to send friend request');
       }
-
-      toast.success('Friend request sent!');
-      setSentRequests(prev => [...prev, targetUserId]);
-    } catch (error) {
-      console.error('Error sending friend request:', error);
+    } catch (err) {
+      console.error('Error sending friend request:', err);
       toast.error('Failed to send friend request');
     }
   };
 
+  // ✅ Loading state UI
   if (loading) {
     return (
       <Card>
@@ -115,6 +112,7 @@ export const FriendSuggestions = () => {
     );
   }
 
+  // ✅ Main UI
   return (
     <Card>
       <CardHeader className="pb-3">

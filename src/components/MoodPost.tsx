@@ -1,55 +1,66 @@
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
-import { Heart, MessageCircle, Sparkles, Lock, Globe } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
-import { toast } from 'sonner';
-import { Switch } from '@/components/ui/switch';
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Heart, Sparkles, Lock, Globe } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+import { Switch } from "@/components/ui/switch";
 
 const moodColors = [
-  { name: 'Happy', color: '#FFD700', emoji: '😊' },
-  { name: 'Sad', color: '#87CEEB', emoji: '😢' },
-  { name: 'Excited', color: '#FF69B4', emoji: '🤩' },
-  { name: 'Calm', color: '#98FB98', emoji: '😌' },
-  { name: 'Anxious', color: '#DDA0DD', emoji: '😰' },
-  { name: 'Grateful', color: '#F0E68C', emoji: '🙏' },
-  { name: 'Motivated', color: '#FF6347', emoji: '💪' },
-  { name: 'Dreamy', color: '#E6E6FA', emoji: '✨' }
+  { name: "Happy", color: "#FFD700", emoji: "😊" },
+  { name: "Sad", color: "#87CEEB", emoji: "😢" },
+  { name: "Excited", color: "#FF69B4", emoji: "🤩" },
+  { name: "Calm", color: "#98FB98", emoji: "😌" },
+  { name: "Anxious", color: "#DDA0DD", emoji: "😰" },
+  { name: "Grateful", color: "#F0E68C", emoji: "🙏" },
+  { name: "Motivated", color: "#FF6347", emoji: "💪" },
+  { name: "Dreamy", color: "#E6E6FA", emoji: "✨" },
 ];
-
-const supportEmojis = ['❤️', '🫂', '👏', '🌟', '💪', '🙏', '✨', '🔥'];
 
 export const MoodPost = () => {
   const { user } = useAuth();
-  const [content, setContent] = useState('');
+  const [content, setContent] = useState("");
   const [selectedMood, setSelectedMood] = useState(moodColors[0]);
   const [isPosting, setIsPosting] = useState(false);
   const [isPrivate, setIsPrivate] = useState(false);
 
   const handlePost = async () => {
-    if (!user || !content.trim()) return;
+    if (!user || !content.trim()) {
+      toast.error("Please log in and write something first!");
+      return;
+    }
 
     setIsPosting(true);
-    
-    const { error } = await supabase
-      .from('mood_posts')
-      .insert({
-        user_id: user.id,
-        content: content.trim(),
-        emoji: selectedMood.emoji,
-        mood_color: selectedMood.color,
-        is_private: isPrivate
+
+    try {
+      const res = await fetch("http://localhost:5000/api/mood/post", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          user_id: user.id,
+          content: content.trim(),
+          emoji: selectedMood.emoji,
+          mood_color: selectedMood.color,
+          is_private: isPrivate,
+        }),
       });
 
-    if (error) {
-      toast.error('Failed to share mood');
-    } else {
-      toast.success('Mood shared! 🌈');
-      setContent('');
+      const data = await res.json();
+
+      if (data.success) {
+        toast.success("Mood shared! 🌈");
+        setContent("");
+      } else {
+        toast.error("Failed to share mood");
+      }
+    } catch (err) {
+      console.error("Error posting mood:", err);
+      toast.error("Something went wrong while posting your mood.");
     }
-    
+
     setIsPosting(false);
   };
 
@@ -65,7 +76,9 @@ export const MoodPost = () => {
               </h3>
               <Sparkles className="h-5 w-5 text-secondary" />
             </div>
-            <p className="text-sm text-muted-foreground">Let the world know how you're feeling today</p>
+            <p className="text-sm text-muted-foreground">
+              Let the world know how you're feeling today
+            </p>
           </div>
 
           <div>
@@ -82,18 +95,20 @@ export const MoodPost = () => {
           </div>
 
           <div>
-            <label className="text-sm font-medium text-muted-foreground mb-2 block">Choose your mood color:</label>
+            <label className="text-sm font-medium text-muted-foreground mb-2 block">
+              Choose your mood color:
+            </label>
             <div className="grid grid-cols-4 gap-2">
               {moodColors.map((mood) => (
                 <button
                   key={mood.name}
                   onClick={() => setSelectedMood(mood)}
                   className={`p-3 rounded-lg border-2 transition-all ${
-                    selectedMood.name === mood.name 
-                      ? 'border-primary shadow-lg scale-105' 
-                      : 'border-white/30 hover:border-white/50'
+                    selectedMood.name === mood.name
+                      ? "border-primary shadow-lg scale-105"
+                      : "border-white/30 hover:border-white/50"
                   }`}
-                  style={{ backgroundColor: mood.color + '40' }}
+                  style={{ backgroundColor: mood.color + "40" }}
                 >
                   <div className="text-2xl mb-1">{mood.emoji}</div>
                   <div className="text-xs font-medium">{mood.name}</div>
@@ -110,13 +125,10 @@ export const MoodPost = () => {
                 <Globe className="h-4 w-4 text-muted-foreground" />
               )}
               <span className="text-sm font-medium text-muted-foreground">
-                {isPrivate ? 'Private mood' : 'Public mood'}
+                {isPrivate ? "Private mood" : "Public mood"}
               </span>
             </div>
-            <Switch
-              checked={isPrivate}
-              onCheckedChange={setIsPrivate}
-            />
+            <Switch checked={isPrivate} onCheckedChange={setIsPrivate} />
           </div>
 
           <Button

@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Flame, Calendar, TrendingUp } from 'lucide-react';
+import { Flame, Calendar } from 'lucide-react';
+import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
 
 interface StreakData {
   currentStreak: number;
@@ -23,57 +23,61 @@ export const MoodStreaks = () => {
 
   useEffect(() => {
     if (user) {
-      calculateStreaks();
+      fetchStreaks();
     }
   }, [user]);
 
-  const calculateStreaks = async () => {
-    if (!user) return;
+  // ✅ Fetch mood post dates from your backend API
+  const fetchStreaks = async () => {
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/moods/${user.id}`);
+      if (!res.ok) throw new Error('Failed to fetch streak data');
+      const posts = await res.json(); // expected: [{ created_at: '2025-11-02T12:00:00Z' }, ...]
+      calculateStreaks(posts);
+    } catch (error) {
+      console.error(error);
+      toast.error('Unable to load streak data.');
+    }
+  };
 
-    const { data, error } = await supabase
-      .from('mood_posts')
-      .select('created_at')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
+  // ✅ Calculate streaks locally
+  const calculateStreaks = (posts: { created_at: string }[]) => {
+    if (!posts || posts.length === 0) return;
 
-    if (error || !data) return;
-
-    const dates = data.map(post => new Date(post.created_at).toDateString());
+    const dates = posts.map(post => new Date(post.created_at).toDateString());
     const uniqueDates = [...new Set(dates)];
-    
     const today = new Date().toDateString();
     const todayPosted = dates.includes(today);
-    
+
     let currentStreak = 0;
     let longestStreak = 0;
     let tempStreak = 0;
-    
-    const sortedDates = uniqueDates.sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
-    
-    // Calculate current streak
+
+    const sortedDates = uniqueDates.sort(
+      (a, b) => new Date(b).getTime() - new Date(a).getTime()
+    );
+
+    // ✅ Current streak
     for (let i = 0; i < sortedDates.length; i++) {
       const currentDate = new Date(sortedDates[i]);
       const expectedDate = new Date();
       expectedDate.setDate(expectedDate.getDate() - i);
-      
       if (currentDate.toDateString() === expectedDate.toDateString()) {
         currentStreak++;
-      } else {
-        break;
-      }
+      } else break;
     }
-    
-    // Calculate longest streak
+
+    // ✅ Longest streak
     for (let i = 0; i < sortedDates.length; i++) {
       if (i === 0) {
         tempStreak = 1;
         continue;
       }
-      
       const currentDate = new Date(sortedDates[i]);
       const previousDate = new Date(sortedDates[i - 1]);
-      const dayDiff = Math.abs(previousDate.getTime() - currentDate.getTime()) / (1000 * 60 * 60 * 24);
-      
+      const dayDiff =
+        Math.abs(previousDate.getTime() - currentDate.getTime()) /
+        (1000 * 60 * 60 * 24);
       if (dayDiff === 1) {
         tempStreak++;
       } else {
@@ -99,6 +103,7 @@ export const MoodStreaks = () => {
           Mood Streak
         </CardTitle>
       </CardHeader>
+
       <CardContent className="space-y-4">
         <div className="grid grid-cols-3 gap-4">
           <div className="text-center">
@@ -107,12 +112,14 @@ export const MoodStreaks = () => {
             </div>
             <div className="text-xs text-muted-foreground">Current</div>
           </div>
+
           <div className="text-center">
             <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
               {streakData.longestStreak}
             </div>
             <div className="text-xs text-muted-foreground">Longest</div>
           </div>
+
           <div className="text-center">
             <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
               {streakData.totalDays}
@@ -120,14 +127,14 @@ export const MoodStreaks = () => {
             <div className="text-xs text-muted-foreground">Total</div>
           </div>
         </div>
-        
+
         <div className="flex justify-center">
-          <Badge 
-            variant={streakData.todayPosted ? "default" : "secondary"}
+          <Badge
+            variant={streakData.todayPosted ? 'default' : 'secondary'}
             className="flex items-center gap-1"
           >
             <Calendar className="h-3 w-3" />
-            {streakData.todayPosted ? "Posted Today!" : "Post Today"}
+            {streakData.todayPosted ? 'Posted Today!' : 'Post Today'}
           </Badge>
         </div>
       </CardContent>

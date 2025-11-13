@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Palette, Sparkles } from 'lucide-react';
 
+// 🎨 Mood color options with gradient backgrounds
 const moodColors = [
   { name: 'Joyful', color: '#FFD700', gradient: 'linear-gradient(135deg, #FFD700, #FFA500)' },
   { name: 'Love', color: '#FF69B4', gradient: 'linear-gradient(135deg, #FF69B4, #FF1493)' },
@@ -15,9 +15,10 @@ const moodColors = [
   { name: 'Passionate', color: '#DC143C', gradient: 'linear-gradient(135deg, #DC143C, #B22222)' },
 ];
 
+// 😊 Emoji selection list
 const moodEmojis = [
-  '😊', '😍', '🥰', '😘', '❤️', '💖', '🥳', '😎', 
-  '🤗', '🤩', '😢', '😔', '😐', '🙂', '😭', '😰', 
+  '😊', '😍', '🥰', '😘', '❤️', '💖', '🥳', '😎',
+  '🤗', '🤩', '😢', '😔', '😐', '🙂', '😭', '😰',
   '😤', '😴', '🤔', '😋', '🌈', '✨', '🌟', '💫',
   '🔥', '💪', '🌸', '🌺', '🦋', '🌙', '☀️', '⭐'
 ];
@@ -29,11 +30,11 @@ interface EnhancedMoodPickerProps {
   onColorSelect: (color: string) => void;
 }
 
-export const EnhancedMoodPicker = ({ 
-  selectedEmoji, 
-  selectedColor, 
-  onEmojiSelect, 
-  onColorSelect 
+export const EnhancedMoodPicker = ({
+  selectedEmoji,
+  selectedColor,
+  onEmojiSelect,
+  onColorSelect,
 }: EnhancedMoodPickerProps) => {
   const [showAnimations, setShowAnimations] = useState(false);
 
@@ -45,8 +46,9 @@ export const EnhancedMoodPicker = ({
           Express Your Mood
         </CardTitle>
       </CardHeader>
+
       <CardContent className="space-y-4">
-        {/* Emoji Selection */}
+        {/* 🧿 Emoji Selection */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-sm font-medium">Choose an Emoji</h4>
@@ -60,14 +62,15 @@ export const EnhancedMoodPicker = ({
               {showAnimations ? 'Static' : 'Animate'}
             </Button>
           </div>
+
           <div className="grid grid-cols-8 gap-2">
             {moodEmojis.map((emoji) => (
               <Button
                 key={emoji}
                 variant="ghost"
                 className={`text-2xl h-12 w-12 p-1 hover:scale-110 transition-all duration-200 ${
-                  selectedEmoji === emoji 
-                    ? 'bg-primary/20 ring-2 ring-primary' 
+                  selectedEmoji === emoji
+                    ? 'bg-primary/20 ring-2 ring-primary'
                     : 'hover:bg-white/50 dark:hover:bg-gray-700/50'
                 } ${showAnimations ? 'animate-bounce' : ''}`}
                 onClick={() => onEmojiSelect(emoji)}
@@ -79,7 +82,7 @@ export const EnhancedMoodPicker = ({
           </div>
         </div>
 
-        {/* Color Palette Selection */}
+        {/* 🎨 Color Palette Selection */}
         <div>
           <h4 className="text-sm font-medium mb-2">Pick a Color Vibe</h4>
           <div className="grid grid-cols-4 gap-3">
@@ -88,8 +91,8 @@ export const EnhancedMoodPicker = ({
                 key={mood.name}
                 variant="ghost"
                 className={`h-16 p-2 rounded-xl border-2 transition-all duration-300 hover:scale-105 ${
-                  selectedColor === mood.color 
-                    ? 'ring-2 ring-primary ring-offset-2 scale-105' 
+                  selectedColor === mood.color
+                    ? 'ring-2 ring-primary ring-offset-2 scale-105'
                     : 'border-white/30 dark:border-gray-600/30'
                 }`}
                 style={{ background: mood.gradient }}
@@ -105,10 +108,10 @@ export const EnhancedMoodPicker = ({
           </div>
         </div>
 
-        {/* Selected Preview */}
+        {/* 🌈 Selected Mood Preview */}
         {selectedEmoji && selectedColor && (
           <div className="flex items-center justify-center p-4 rounded-lg border-2 border-dashed border-primary/30">
-            <div 
+            <div
               className="p-4 rounded-full text-4xl"
               style={{ backgroundColor: `${selectedColor}30` }}
             >

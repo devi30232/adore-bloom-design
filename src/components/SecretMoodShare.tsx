@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,7 +24,6 @@ export const SecretMoodShare = () => {
   const [selectedEmoji, setSelectedEmoji] = useState('💝');
   const [responseText, setResponseText] = useState('');
   const [respondingTo, setRespondingTo] = useState<string | null>(null);
-  const sb = supabase as any;
 
   useEffect(() => {
     if (user) {
@@ -37,87 +35,77 @@ export const SecretMoodShare = () => {
   const fetchMyShares = async () => {
     if (!user) return;
 
-    const { data } = await sb
-      .from('secret_mood_shares')
-      .select('*')
-      .eq('sender_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(5);
-
-    if (data) {
-      setMyShares(data);
+    try {
+      const res = await fetch(`/api/secret/my-shares/${user.id}`);
+      const data = await res.json();
+      setMyShares(data.shares || []);
+    } catch (err) {
+      console.error('Error fetching my shares:', err);
     }
   };
 
   const fetchReceivedShares = async () => {
     if (!user) return;
 
-    const { data } = await sb
-      .from('secret_mood_shares')
-      .select('*')
-      .eq('recipient_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(5);
-
-    if (data) {
-      setReceivedShares(data);
+    try {
+      const res = await fetch(`/api/secret/received/${user.id}`);
+      const data = await res.json();
+      setReceivedShares(data.shares || []);
+    } catch (err) {
+      console.error('Error fetching received shares:', err);
     }
   };
 
   const sendSecretShare = async () => {
     if (!user || !newShare.trim()) return;
 
-    // Get random user to send to
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('user_id')
-      .neq('user_id', user.id)
-      .limit(50);
-
-    if (!profiles || profiles.length === 0) {
-      toast.error('No users available to share with');
-      return;
-    }
-
-    const randomProfile = profiles[Math.floor(Math.random() * profiles.length)];
-
-    const { error } = await sb
-      .from('secret_mood_shares')
-      .insert({
-        sender_id: user.id,
-        recipient_id: randomProfile.user_id,
-        content: newShare,
-        emoji: selectedEmoji,
-        is_responded: false
+    try {
+      const res = await fetch('/api/secret/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sender_id: user.id,
+          content: newShare,
+          emoji: selectedEmoji,
+        }),
       });
 
-    if (error) {
-      toast.error('Failed to send secret share');
-    } else {
-      toast.success('Secret mood sent to a random person! 🎁');
-      setNewShare('');
-      fetchMyShares();
+      const result = await res.json();
+      if (result.success) {
+        toast.success('Secret mood sent to a random person! 🎁');
+        setNewShare('');
+        fetchMyShares();
+      } else {
+        toast.error(result.message || 'Failed to send secret share');
+      }
+    } catch (err) {
+      console.error('Error sending share:', err);
+      toast.error('Error connecting to server');
     }
   };
 
   const sendKindResponse = async (shareId: string) => {
     if (!responseText.trim()) return;
 
-    const { error } = await sb
-      .from('secret_mood_shares')
-      .update({
-        kind_response: responseText,
-        is_responded: true
-      })
-      .eq('id', shareId);
+    try {
+      const res = await fetch(`/api/secret/respond/${shareId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind_response: responseText }),
+      });
 
-    if (error) {
-      toast.error('Failed to send response');
-    } else {
-      toast.success('Kind response sent! 💝');
-      setResponseText('');
-      setRespondingTo(null);
-      fetchReceivedShares();
+      const result = await res.json();
+      if (result.success) {
+        toast.success('Kind response sent! 💝');
+        setResponseText('');
+        setRespondingTo(null);
+        fetchReceivedShares();
+      } else {
+        toast.error(result.message || 'Failed to send response');
+      }
+    } catch (err) {
+      console.error('Error responding:', err);
+      toast.error('Error connecting to server');
     }
   };
 
@@ -150,7 +138,7 @@ export const SecretMoodShare = () => {
           />
           <div className="flex items-center justify-between">
             <div className="flex gap-1">
-              {quickEmojis.map(emoji => (
+              {quickEmojis.map((emoji) => (
                 <Button
                   key={emoji}
                   variant="ghost"
@@ -188,7 +176,7 @@ export const SecretMoodShare = () => {
                       </div>
                     </div>
                   </div>
-                  
+
                   {!share.is_responded && (
                     <div className="space-y-2">
                       {respondingTo === share.id ? (
@@ -221,11 +209,7 @@ export const SecretMoodShare = () => {
                               <Heart className="h-3 w-3 mr-1" />
                               Send Love
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setRespondingTo(null)}
-                            >
+                            <Button variant="ghost" size="sm" onClick={() => setRespondingTo(null)}>
                               Cancel
                             </Button>
                           </div>
@@ -243,7 +227,7 @@ export const SecretMoodShare = () => {
                       )}
                     </div>
                   )}
-                  
+
                   {share.is_responded && (
                     <Badge variant="secondary" className="text-xs">
                       Responded with kindness ✨
@@ -255,12 +239,12 @@ export const SecretMoodShare = () => {
           </div>
         )}
 
-        {/* My Secret Shares Status */}
+        {/* My Secret Shares */}
         {myShares.length > 0 && (
           <div className="space-y-2">
             <h4 className="text-sm font-medium">My Secret Shares</h4>
             <div className="text-xs text-muted-foreground">
-              Sent: {myShares.length} | Received responses: {myShares.filter(s => s.is_responded).length}
+              Sent: {myShares.length} | Responses: {myShares.filter((s) => s.is_responded).length}
             </div>
           </div>
         )}

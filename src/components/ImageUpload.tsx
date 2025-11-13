@@ -1,11 +1,14 @@
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Upload, Link, Image } from 'lucide-react';
-import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Upload, Link, Image as ImageIcon } from "lucide-react";
+import { toast } from "sonner";
 
 interface ImageUploadProps {
   open: boolean;
@@ -14,75 +17,69 @@ interface ImageUploadProps {
   title?: string;
 }
 
-export const ImageUpload = ({ open, onClose, onImageSelect, title = "Upload Image" }: ImageUploadProps) => {
-  const { user } = useAuth();
-  const [imageUrl, setImageUrl] = useState('');
+export const ImageUpload = ({
+  open,
+  onClose,
+  onImageSelect,
+  title = "Upload Image",
+}: ImageUploadProps) => {
+  const [imageUrl, setImageUrl] = useState("");
   const [uploading, setUploading] = useState(false);
 
+  // ✅ Handler for adding an image via URL
   const handleUrlSubmit = () => {
     if (!imageUrl.trim()) {
-      toast.error('Please enter a valid image URL');
+      toast.error("Please enter a valid image URL");
       return;
     }
-    
-    // Basic URL validation
+
     try {
-      new URL(imageUrl);
+      new URL(imageUrl); // Validate URL
       onImageSelect(imageUrl);
-      setImageUrl('');
+      toast.success("Image added successfully!");
+      setImageUrl("");
       onClose();
-      toast.success('Image added successfully!');
     } catch {
-      toast.error('Please enter a valid URL');
+      toast.error("Please enter a valid URL");
     }
   };
 
+  // ✅ Handler for uploading an image file to your backend
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !user) return;
+    if (!file) return;
 
-    // Check file type
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image file");
       return;
     }
 
-    // Check file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image size should be less than 5MB');
+      toast.error("Image size should be less than 5MB");
       return;
     }
 
     setUploading(true);
-    
+
     try {
-      // Create unique filename with user ID folder
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}/avatar-${Date.now()}.${fileExt}`;
-      
-      // Upload to Supabase Storage
-      const { data, error } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, file, {
-          cacheControl: '3600',
-          upsert: true
-        });
+      const formData = new FormData();
+      formData.append("image", file);
 
-      if (error) {
-        throw error;
-      }
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/upload`, {
+        method: "POST",
+        body: formData,
+      });
 
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(fileName);
+      const data = await res.json();
 
-      onImageSelect(publicUrl);
+      if (!res.ok) throw new Error(data.message || "Upload failed");
+
+      onImageSelect(data.imageUrl);
+      toast.success("Image uploaded successfully!");
       onClose();
-      toast.success('Image uploaded successfully!');
     } catch (error) {
-      console.error('Upload error:', error);
-      toast.error('Failed to upload image');
+      console.error("Upload error:", error);
+      toast.error("Failed to upload image");
     } finally {
       setUploading(false);
     }
@@ -93,13 +90,13 @@ export const ImageUpload = ({ open, onClose, onImageSelect, title = "Upload Imag
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Image className="h-5 w-5" />
+            <ImageIcon className="h-5 w-5" />
             {title}
           </DialogTitle>
         </DialogHeader>
-        
+
         <div className="space-y-4">
-          {/* URL Input */}
+          {/* 🌐 Image via URL */}
           <div className="space-y-2">
             <label className="text-sm font-medium flex items-center gap-2">
               <Link className="h-4 w-4" />
@@ -110,14 +107,15 @@ export const ImageUpload = ({ open, onClose, onImageSelect, title = "Upload Imag
                 placeholder="https://example.com/image.jpg"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleUrlSubmit()}
+                onKeyDown={(e) => e.key === "Enter" && handleUrlSubmit()}
               />
               <Button onClick={handleUrlSubmit} disabled={!imageUrl.trim()}>
                 Add
               </Button>
             </div>
           </div>
-          
+
+          {/* Divider */}
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t" />
@@ -126,8 +124,8 @@ export const ImageUpload = ({ open, onClose, onImageSelect, title = "Upload Imag
               <span className="bg-background px-2 text-muted-foreground">Or</span>
             </div>
           </div>
-          
-          {/* File Upload */}
+
+          {/* 📤 File Upload */}
           <div className="space-y-2">
             <label className="text-sm font-medium flex items-center gap-2">
               <Upload className="h-4 w-4" />
@@ -140,10 +138,12 @@ export const ImageUpload = ({ open, onClose, onImageSelect, title = "Upload Imag
               disabled={uploading}
               className="cursor-pointer"
             />
-            {uploading && <p className="text-xs text-muted-foreground">Uploading...</p>}
+            {uploading && (
+              <p className="text-xs text-muted-foreground">Uploading...</p>
+            )}
           </div>
         </div>
-        
+
         <div className="flex justify-end gap-2 pt-4">
           <Button variant="outline" onClick={onClose}>
             Cancel

@@ -7,7 +7,7 @@ import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Welcome from "./components/Welcome";
 import Login from "./components/Login";
-import Signup from "./components/Signup";
+import Signup from "./components/signup";
 import Dashboard from "./pages/Dashboard";
 import Feed from "./pages/Feed";
 import ShareMood from "./pages/ShareMood";

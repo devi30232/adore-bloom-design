@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Card, CardContent } from '@/components/ui/card';
 import { Eye, MessageCircle, Calendar } from 'lucide-react';
@@ -16,6 +15,9 @@ interface Feedback {
   created_at: string;
 }
 
+// ✅ Load backend URL from .env
+const API_URL = import.meta.env.VITE_API_URL;
+
 export const FeedbackModal = ({ postId, open, onClose }: FeedbackModalProps) => {
   const [feedbacks, setFeedbacks] = useState<Feedback[]>([]);
   const [loading, setLoading] = useState(false);
@@ -28,27 +30,26 @@ export const FeedbackModal = ({ postId, open, onClose }: FeedbackModalProps) => 
 
   const fetchFeedbacks = async () => {
     if (!postId) return;
-
     setLoading(true);
-    
-    const { data, error } = await supabase
-      .from('anonymous_feedback')
-      .select('*')
-      .eq('mood_post_id', postId)
-      .order('created_at', { ascending: false });
 
-    if (data) {
+    try {
+      const response = await fetch(`${API_URL}/feedback/${postId}`);
+      if (!response.ok) throw new Error('Failed to fetch feedbacks');
+
+      const data = await response.json();
       setFeedbacks(data);
+    } catch (error) {
+      console.error('Error fetching feedback:', error);
+    } finally {
+      setLoading(false);
     }
-    
-    setLoading(false);
   };
 
   const getTimeAgo = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
     const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
-    
+
     if (diffInHours < 1) return 'Just now';
     if (diffInHours < 24) return `${diffInHours}h ago`;
     return `${Math.floor(diffInHours / 24)}d ago`;
@@ -79,12 +80,17 @@ export const FeedbackModal = ({ postId, open, onClose }: FeedbackModalProps) => 
             <div className="text-center py-8">
               <MessageCircle className="h-12 w-12 text-gray-400 mx-auto mb-3" />
               <p className="text-gray-500 font-medium">No anonymous feedback yet</p>
-              <p className="text-gray-400 text-sm">When people share their thoughts, they'll appear here</p>
+              <p className="text-gray-400 text-sm">
+                When people share their thoughts, they'll appear here
+              </p>
             </div>
           ) : (
             <div className="space-y-3">
               {feedbacks.map((feedback) => (
-                <Card key={feedback.id} className="bg-white/80 backdrop-blur-sm border-white/40 shadow-sm hover:shadow-md transition-shadow">
+                <Card
+                  key={feedback.id}
+                  className="bg-white/80 backdrop-blur-sm border-white/40 shadow-sm hover:shadow-md transition-shadow"
+                >
                   <CardContent className="p-4">
                     <div className="flex items-start gap-3">
                       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center flex-shrink-0">
